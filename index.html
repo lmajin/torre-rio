@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torre Río · Demo 4D/5D</title>
+<link rel="stylesheet" href="https://js.arcgis.com/5.1/esri/themes/dark/main.css">
+<script type="importmap">{"imports":{"@arcgis/core/":"https://js.arcgis.com/5.1/@arcgis/core/"}}</script>
+<style>
+:root{--bg:#0d1117;--pn:rgba(13,17,23,.92);--ln:#263040;--tx:#e6edf3;--mu:#8b98a9;--ok:#22c55e;--bad:#ef4444;--w10:#f59e0b;--w30:#3b82f6;--ac:#2dd4bf}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#view{position:absolute;inset:0}
+.pn{position:absolute;background:var(--pn);border:1px solid var(--ln);border-radius:10px;backdrop-filter:blur(6px);z-index:5}
+header{position:absolute;top:10px;left:10px;right:10px;height:50px;display:flex;align-items:center;gap:14px;padding:0 14px}
+header h1{font-size:15px;margin:0;font-weight:650;letter-spacing:.2px}
+header .sub{color:var(--mu);font-size:12px}
+header .sp{flex:1}
+.chip{border:1px solid var(--ln);border-radius:99px;padding:3px 10px;font-size:11px;color:var(--mu)}
+.chip.on{color:var(--ac);border-color:var(--ac)}
+#izq{top:70px;left:10px;width:350px;bottom:96px;display:flex;flex-direction:column}
+#der{top:70px;right:10px;width:280px;max-height:calc(100% - 176px);overflow:auto;padding:12px}
+.tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--ln)}
+.tabs button{flex:1;background:none;border:1px solid transparent;color:var(--mu);padding:7px 4px;border-radius:7px;cursor:pointer;font:inherit;font-weight:600}
+.tabs button.on{background:#16202c;border-color:var(--ln);color:var(--tx)}
+.tabs small{opacity:.6;margin-left:4px}
+.cuerpo{overflow:auto;padding:12px;flex:1}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+.kpi div{background:#121a24;border:1px solid var(--ln);border-radius:8px;padding:7px 8px}
+.kpi b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mu);font-size:10.5px}
+.anillo{display:flex;gap:14px;align-items:center}
+.anillo svg{flex:none}
+.t{color:var(--mu);font-size:11px;font-weight:600;margin:14px 0 6px;display:flex;justify-content:space-between}
+.fila{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center;padding:4px 0}
+.sw{width:10px;height:10px;border-radius:3px}
+.bar{grid-column:2/4;height:4px;background:#1c2633;border-radius:3px;overflow:hidden;margin-top:-2px}
+.bar i{display:block;height:100%}
+.num{font-variant-numeric:tabular-nums;color:var(--mu);white-space:nowrap}
+.capa{display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px solid #18212c;cursor:pointer}
+.capa input{accent-color:var(--ac)}
+.capa .num{margin-left:auto}
+.tarde{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:4px 5px;border-bottom:1px solid #18212c;text-align:right}
+td:first-child,th:first-child{text-align:left}
+th{color:var(--mu);font-weight:600;font-size:11px}
+tbody tr{cursor:pointer}tbody tr:hover{background:#16202c}tr.sel{background:#123236}
+.alerta{border-left:3px solid var(--w10);background:#1d1a10;padding:7px 9px;border-radius:6px;margin:8px 0;font-size:12px}
+.alerta.ok{border-color:var(--ok);background:#0f1d14}
+.sen{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:4px 0;border-bottom:1px solid #18212c}
+.sen b{font-variant-numeric:tabular-nums}
+.nota{color:var(--mu);font-size:10.5px;margin-top:8px}
+#tl{left:370px;right:300px;bottom:10px;height:76px;padding:10px 14px;display:flex;flex-direction:column;gap:6px}
+#tl .r{display:flex;align-items:center;gap:10px}
+#tl input[type=range]{flex:1;accent-color:var(--ac)}
+#fecha{font-weight:650;font-variant-numeric:tabular-nums;min-width:110px}
+button.b{background:#16202c;color:var(--tx);border:1px solid var(--ln);border-radius:7px;padding:6px 10px;cursor:pointer;font:inherit}
+button.b:hover{border-color:var(--ac)}
+.ctl{display:grid;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:center;margin:6px 0}
+.ctl input{accent-color:var(--ac)}
+#carga{position:absolute;inset:0;display:grid;place-items:center;z-index:9;background:var(--bg);color:var(--mu)}
+@media(max-width:1100px){#der{display:none}#tl{right:10px}}
+@media(max-width:760px){#izq{width:auto;right:10px;bottom:auto;max-height:45%}#tl{left:10px}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="carga">Cargando escena…</div>
+
+<header class="pn">
+  <div><h1 id="titulo">Torre Río · Simulación de obra 4D/5D</h1>
+  <div class="sub" id="subtitulo">Ciudad del Río, Medellín · ubicación y datos de demostración</div></div>
+  <div class="sp"></div>
+  <span class="chip" id="fuente">Fuente: generador local</span>
+  <span class="chip on" id="atraso">—</span>
+</header>
+
+<section id="izq" class="pn">
+  <div class="tabs">
+    <button data-m="4d" class="on">Cronograma<small>4D</small></button>
+    <button data-m="5d">Finanzas<small>5D</small></button>
+    <button data-m="oc">Ocupación</button>
+    <button data-m="cfg">Edificio</button>
+  </div>
+  <div class="cuerpo" id="cuerpo"></div>
+</section>
+
+<aside id="der" class="pn">
+  <div class="t" style="margin-top:0">Condiciones del sitio <span id="hora"></span></div>
+  <div id="clima">Consultando Open-Meteo…</div>
+  <div class="t">Sensores de obra <span>simulado</span></div>
+  <div id="sensores"></div>
+  <div id="alertas"></div>
+  <div class="nota">Clima y calidad del aire: Open-Meteo (tiempo real, Medellín). Trabajadores, ruido y vibración: simulados para la demostración.</div>
+</aside>
+
+<section id="tl" class="pn">
+  <div class="r">
+    <button class="b" id="play" title="Reproducir timelapse">▶ Timelapse</button>
+    <span id="fecha">—</span>
+    <input type="range" id="dia" min="0" max="100" value="50" aria-label="Fecha de corte">
+    <button class="b" id="hoy">Hoy</button>
+  </div>
+  <div class="r" style="color:var(--mu);font-size:11px"><span id="ini">—</span><span style="flex:1"></span><span id="leyendaTl">Arrastre para ver el avance en cualquier fecha</span><span style="flex:1"></span><span id="fin">—</span></div>
+</section>
+
+<script type="module">
+// Generador paramétrico de un edificio de demostración (4D/5D) para ArcGIS.
+// Todos los valores son SIMULADOS — no son oficiales.
+// Produce componentes (losas, columnas, núcleo, muros cortina, cubierta) como
+// polígonos con base_z + altura, listos para extruir en una SceneView.
+
+const DIA = 86400000;
+
+const CAMPOS = [
+  { name: "cod", alias: "Código", type: "string", length: 24 },
+  { name: "comp", alias: "Componente", type: "string", length: 24 },
+  { name: "piso", alias: "Piso", type: "integer" },
+  { name: "uso", alias: "Uso del piso", type: "string", length: 20 },
+  { name: "base_z", alias: "Cota base (m)", type: "double" },
+  { name: "altura", alias: "Altura (m)", type: "double" },
+  { name: "ini_plan", alias: "Inicio planeado", type: "date" },
+  { name: "fin_plan", alias: "Fin planeado", type: "date" },
+  { name: "fin_real", alias: "Fin real / pronóstico", type: "date" },
+  { name: "retraso_d", alias: "Retraso (días)", type: "integer" },
+  { name: "costo_plan", alias: "Costo planeado (COP)", type: "double" },
+  { name: "costo_real", alias: "Costo real (COP)", type: "double" },
+  { name: "area_m2", alias: "Área (m²)", type: "double" },
+  { name: "unidades", alias: "Unidades", type: "integer" },
+  { name: "ocupantes", alias: "Ocupantes proyectados", type: "integer" }
+];
+
+const COMPONENTES = ["Núcleo", "Columnas", "Losas", "Muros cortina", "Cubierta"];
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const DEFAULTS = {
+  pisos: 32,
+  pisosPodio: 4,
+  origen: [-75.5725, 6.22257], // lote en obra junto a Ciudad del Río, Medellín (demostrativo)
+  inicio: "2025-09-01",
+  cicloPodio: 30,
+  cicloTorre: 21,
+  semilla: 2026
+};
+
+function generarEdificio(opts = {}) {
+  const o = { ...DEFAULTS, ...opts };
+  const R = rng(o.semilla);
+  const [lon0, lat0] = o.origen;
+  const mLat = 111320, mLon = 111320 * Math.cos((lat0 * Math.PI) / 180);
+  const ll = (x, y) => [+(lon0 + x / mLon).toFixed(8), +(lat0 + y / mLat).toFixed(8)];
+  // anillo exterior en sentido horario (convención Esri)
+  const rect = (x0, y0, x1, y1) => [[ll(x0, y0), ll(x0, y1), ll(x1, y1), ll(x1, y0), ll(x0, y0)]];
+
+  const t0 = Date.parse(o.inicio + "T12:00:00Z");
+  const P = Math.min(o.pisosPodio, o.pisos);
+  const T = o.pisos - P;
+  const podio = { w: 44, h: 52, alt: 4.2 };
+  const torre = { w: 28, h: 36, alt: 3.4 };
+  const nucleo = { w: 9, h: 12 };
+  const losaE = 0.35;
+  const nOfi = Math.round(T * 0.55);
+
+  // inicio de cada piso (días desde t0)
+  const iniPiso = (i) => (i <= P ? (i - 1) * o.cicloPodio : P * o.cicloPodio + (i - P - 1) * o.cicloTorre);
+  const ciclo = (i) => (i <= P ? o.cicloPodio : o.cicloTorre);
+  const totalDias = iniPiso(o.pisos) + ciclo(o.pisos) + 6 * o.cicloTorre + 40;
+
+  const usoPiso = (i) => {
+    if (i === 1) return "Comercio";
+    if (i <= P) return i === P && P >= 3 ? "Amenidades" : "Parqueadero";
+    return i - P <= nOfi ? "Oficinas" : "Vivienda";
+  };
+
+  const feats = [];
+  let z = 0;
+  const add = (a, rings) => {
+    const retrasoBase = Math.max(0, Math.round((a.ini / totalDias) * 22 + R() * 7 - 3));
+    const extra = R() < 0.05 ? Math.round(8 + R() * 14) : 0;
+    const ret = retrasoBase + extra;
+    const ini = t0 + a.ini * DIA;
+    const fin = ini + Math.max(1, a.dur) * DIA;
+    const sobre = -0.03 + R() * 0.11 + (ret > 12 ? 0.06 : 0);
+    feats.push({
+      geometry: { rings, spatialReference: { wkid: 4326 } },
+      attributes: {
+        cod: a.cod, comp: a.comp, piso: a.piso, uso: a.uso,
+        base_z: +a.base.toFixed(2), altura: +a.alt.toFixed(2),
+        ini_plan: ini, fin_plan: fin, fin_real: fin + ret * DIA, retraso_d: ret,
+        costo_plan: Math.round(a.costo), costo_real: Math.round(a.costo * (1 + sobre)),
+        area_m2: +(a.area || 0).toFixed(1), unidades: a.unidades || 0, ocupantes: a.ocupantes || 0
+      }
+    });
+  };
+
+  for (let i = 1; i <= o.pisos; i++) {
+    const enPodio = i <= P;
+    const g = enPodio ? podio : torre;
+    const W = g.w / 2, H = g.h / 2, h = g.alt;
+    const fs = iniPiso(i), c = ciclo(i), uso = usoPiso(i);
+    const pid = "P" + String(i).padStart(2, "0");
+    const area = g.w * g.h;
+    const util = area * 0.8;
+
+    // Núcleo (adelanta al piso)
+    add({ cod: pid + "-NUC", comp: "Núcleo", piso: i, uso, base: z, alt: h, ini: fs - 4, dur: 6,
+      costo: 180e6 * (h / 3.4), area: nucleo.w * nucleo.h }, rect(-nucleo.w / 2, -nucleo.h / 2, nucleo.w / 2, nucleo.h / 2));
+
+    // Columnas
+    const nx = enPodio ? 5 : 4, ny = enPodio ? 6 : 5;
+    const cols = [];
+    for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) {
+      const x = -W + 1.2 + (a * (2 * W - 2.4)) / (nx - 1);
+      const y = -H + 1.2 + (b * (2 * H - 2.4)) / (ny - 1);
+      if (Math.abs(x) < nucleo.w / 2 + 0.6 && Math.abs(y) < nucleo.h / 2 + 0.6) continue;
+      cols.push([x, y]);
+    }
+    cols.forEach(([x, y], k) => add({ cod: `${pid}-COL-${String(k + 1).padStart(2, "0")}`, comp: "Columnas", piso: i, uso,
+      base: z + losaE, alt: h - losaE, ini: fs + Math.floor((k * 4) / cols.length), dur: 3, costo: 9.5e6 * (h / 3.4), area: 0.81 },
+      rect(x - 0.45, y - 0.45, x + 0.45, y + 0.45)));
+
+    // Losa (lleva los datos de ocupación del piso)
+    let unidades = 0, ocupantes = 0;
+    if (uso === "Comercio") { unidades = 8 + Math.floor(R() * 5); ocupantes = 180 + Math.floor(R() * 80); }
+    else if (uso === "Parqueadero") { unidades = Math.round(area / 30); ocupantes = 0; }
+    else if (uso === "Amenidades") { unidades = 1; ocupantes = 60 + Math.floor(R() * 40); }
+    else if (uso === "Oficinas") { unidades = 6 + Math.floor(R() * 4); ocupantes = Math.round(util / (9 + R() * 3)); }
+    else { unidades = 5 + Math.floor(R() * 3); ocupantes = Math.round(unidades * (2.8 + R() * 0.7)); }
+    add({ cod: pid + "-LOS", comp: "Losas", piso: i, uso, base: z, alt: losaE, ini: fs + c * 0.4, dur: c * 0.35,
+      costo: area * 420e3, area, unidades, ocupantes }, rect(-W, -H, W, H));
+
+    // Muros cortina: 4 paneles por fachada, rezago de 6 pisos
+    const lag = 6 * o.cicloTorre;
+    const e = 0.3;
+    const lados = [
+      (s, f0, f1) => rect(-W + f0 * 2 * W, H - e, -W + f1 * 2 * W, H),   // norte
+      (s, f0, f1) => rect(W - e, -H + f0 * 2 * H, W, -H + f1 * 2 * H),   // este
+      (s, f0, f1) => rect(-W + f0 * 2 * W, -H, -W + f1 * 2 * W, -H + e), // sur
+      (s, f0, f1) => rect(-W, -H + f0 * 2 * H, -W + e, -H + f1 * 2 * H)  // oeste
+    ];
+    const nomLado = ["N", "E", "S", "O"];
+    lados.forEach((fn, s) => {
+      const largo = s % 2 === 0 ? 2 * W : 2 * H;
+      for (let j = 0; j < 4; j++) {
+        const ar = (largo / 4) * (h - losaE);
+        add({ cod: `${pid}-MC-${nomLado[s]}${j + 1}`, comp: "Muros cortina", piso: i, uso, base: z + losaE, alt: h - losaE,
+          ini: fs + lag + s * 1.5 + j * 0.5, dur: 2, costo: ar * 1.35e6, area: ar }, fn(s, j / 4, (j + 1) / 4));
+      }
+    });
+    z += h;
+  }
+
+  // Cubierta
+  const fsU = iniPiso(o.pisos) + ciclo(o.pisos);
+  const Wt = torre.w / 2 - 1, Ht = torre.h / 2 - 1;
+  const top = o.pisos > P ? { W: Wt, H: Ht } : { W: podio.w / 2 - 1, H: podio.h / 2 - 1 };
+  add({ cod: "CUB-01", comp: "Cubierta", piso: o.pisos + 1, uso: "Cubierta", base: z, alt: 1.2, ini: fsU + 10, dur: 25,
+    costo: 4 * top.W * top.H * 650e3, area: 4 * top.W * top.H }, rect(-top.W, -top.H, top.W, top.H));
+  add({ cod: "CUB-02", comp: "Cubierta", piso: o.pisos + 1, uso: "Cubierta", base: z + 1.2, alt: 4, ini: fsU + 30, dur: 20,
+    costo: 900e6, area: 120 }, rect(-5, -6, 5, 6));
+
+  feats.forEach((f, k) => (f.attributes.oid = k + 1));
+  const lote = rect(-podio.w / 2 - 6, -podio.h / 2 - 6, podio.w / 2 + 6, podio.h / 2 + 6);
+  return {
+    features: feats,
+    lote,
+    altura: z + 5.2,
+    inicio: t0,
+    fin: Math.max(...feats.map((f) => f.attributes.fin_real)),
+    opciones: o
+  };
+}
+
+// GeoJSON (RFC 7946: exterior antihorario, fechas ISO)
+function aGeoJSON(ed) {
+  return {
+    type: "FeatureCollection",
+    features: ed.features.map((f) => ({
+      type: "Feature",
+      geometry: { type: "Polygon", coordinates: f.geometry.rings.map((r) => [...r].reverse()) },
+      properties: Object.fromEntries(Object.entries(f.attributes).filter(([k]) => k !== "oid").map(([k, v]) =>
+        [k, /^(ini_plan|fin_plan|fin_real)$/.test(k) ? new Date(v).toISOString().slice(0, 10) : v]))
+    }))
+  };
+}
+
+
+import esriConfig from "@arcgis/core/config.js";
+import Map from "@arcgis/core/Map.js";
+import SceneView from "@arcgis/core/views/SceneView.js";
+import Basemap from "@arcgis/core/Basemap.js";
+import TileLayer from "@arcgis/core/layers/TileLayer.js";
+import FeatureLayer from "@arcgis/core/layers/FeatureLayer.js";
+import SceneLayer from "@arcgis/core/layers/SceneLayer.js";
+import GraphicsLayer from "@arcgis/core/layers/GraphicsLayer.js";
+import SceneFilter from "@arcgis/core/layers/support/SceneFilter.js";
+import Graphic from "@arcgis/core/Graphic.js";
+import Polygon from "@arcgis/core/geometry/Polygon.js";
+import Point from "@arcgis/core/geometry/Point.js";
+import "@arcgis/core/identity/IdentityManager.js";
+
+{
+const Q = new URLSearchParams(location.search);
+const URL_CAPA = Q.get("url");               // FeatureServer/0 publicado en Enterprise
+const PORTAL = Q.get("portal") || "https://arcgis.esri.co/portal";
+if (URL_CAPA) esriConfig.portalUrl = PORTAL;
+
+const $ = (id) => document.getElementById(id);
+const COL = { Instalado:"#22c55e", Atrasado:"#ef4444", p10:"#f59e0b", p30:"#3b82f6", p31:"#cbd5e1" };
+const USO = { Comercio:"#f59e0b", Parqueadero:"#94a3b8", Amenidades:"#a78bfa", Oficinas:"#38bdf8", Vivienda:"#34d399", Cubierta:"#64748b" };
+const UNI = { Comercio:"locales", Parqueadero:"cupos", Amenidades:"zona común", Oficinas:"oficinas", Vivienda:"aptos", Cubierta:"" };
+const fmtF = (t) => new Date(t).toLocaleDateString("es-CO", { day:"2-digit", month:"short", year:"numeric", timeZone:"UTC" });
+const fmtN = (v) => Math.round(v).toLocaleString("es-CO");
+const fmtCOP = (v) => v >= 1e9 ? "$" + (v / 1e9).toLocaleString("es-CO", { maximumFractionDigits:1 }) + " mil M" : "$" + fmtN(v / 1e6) + " M";
+const pct = (a, b) => b ? (100 * a / b) : 0;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+
+let Z0 = 1485, modo = "4d", rows = [], capa = null, lv = null, ed = null, D = 0, T0 = 0, T1 = 0, pisoSel = null, hl = null;
+let compsOn = new Set(COMPONENTES), hastaPiso = 999, nPisos = +(Q.get("pisos") || DEFAULTS.pisos), nPodio = +(Q.get("podio") || DEFAULTS.pisosPodio);
+
+// ---------- Escena ----------
+const map = new Map({
+  basemap: new Basemap({ baseLayers: [new TileLayer({ url: "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" })] }),
+  ground: "world-elevation"
+});
+const lote = new GraphicsLayer({ elevationInfo: { mode: "on-the-ground" }, listMode: "hide" });
+map.add(lote);
+let edif3d = null;
+try {
+  edif3d = new SceneLayer({ url: "https://basemaps3d.arcgis.com/arcgis/rest/services/Esri3D_Buildings_v1/SceneServer/layers/0", popupEnabled: false, opacity: 0.9 });
+  map.add(edif3d);
+} catch (e) { console.warn(e); }
+
+const view = new SceneView({
+  container: "view", map,
+  camera: { position: { longitude: DEFAULTS.origen[0] - 0.0024, latitude: DEFAULTS.origen[1] - 0.0027, z: 1485 + 230 }, heading: 38, tilt: 66 },
+  environment: { lighting: { type: "sun", directShadowsEnabled: true }, atmosphereEnabled: true },
+  qualityProfile: "high",
+  ui: { components: ["zoom", "navigation-toggle", "compass"] },
+  popup: { dockEnabled: true, dockOptions: { position: "bottom-right", breakpoint: false } }
+});
+
+// ---------- Simbología ----------
+const sim = (color, edges) => ({ type:"polygon-3d", symbolLayers:[{ type:"extrude", size:1, material:{ color },
+  edges: edges ? { type:"solid", color:edges, size:0.6 } : { type:"solid", color:[0,0,0,0.25], size:0.4 } }] });
+const fantasma = sim([226,232,240,0.07], [226,232,240,0.38]);
+const vv = [{ type:"size", field:"altura", valueUnit:"meters" }];
+
+function renderer() {
+  if (modo === "oc") return { type:"unique-value", field:"uso", visualVariables:vv, defaultSymbol:fantasma,
+    uniqueValueInfos: Object.entries(USO).map(([k, c]) => ({ value:k, label:k, symbol:sim(c) })) };
+  if (modo === "5d") return { type:"unique-value", visualVariables:vv, defaultSymbol:fantasma, valueExpressionTitle:"Costo",
+    valueExpression:`var D=Date(${D}); var fr=$feature.fin_real; if(IsEmpty(fr) || fr>D) return 'Sin ejecutar';
+      var r=$feature.costo_real/$feature.costo_plan; if(r<=1) return 'En presupuesto'; if(r<=1.05) return 'Sobrecosto hasta 5 %'; return 'Sobrecosto mayor a 5 %';`,
+    uniqueValueInfos:[
+      { value:"En presupuesto", label:"En o bajo presupuesto", symbol:sim("#22c55e") },
+      { value:"Sobrecosto hasta 5 %", label:"Sobrecosto ≤ 5 %", symbol:sim("#f59e0b") },
+      { value:"Sobrecosto mayor a 5 %", label:"Sobrecosto > 5 %", symbol:sim("#ef4444") }] };
+  return { type:"unique-value", visualVariables:vv, defaultSymbol:fantasma, valueExpressionTitle:"Estado",
+    valueExpression:`var D=Date(${D}); var fr=$feature.fin_real; var fp=$feature.fin_plan;
+      if(!IsEmpty(fr) && fr<=D) return 'Instalado'; if(fp<=D) return 'Atrasado';
+      var dd=DateDiff(fp,D,'days'); if(dd<=10) return 'p10'; if(dd<=30) return 'p30'; return 'p31';`,
+    uniqueValueInfos:[
+      { value:"Instalado", label:"Instalado", symbol:sim(COL.Instalado) },
+      { value:"Atrasado", label:"Atrasado (debía estar)", symbol:sim(COL.Atrasado) },
+      { value:"p10", label:"Programado ≤ 10 días", symbol:sim(COL.p10) },
+      { value:"p30", label:"Programado 11–30 días", symbol:sim([59,130,246,0.55]) }] };
+}
+
+const popup = {
+  title: "{cod} · {comp}",
+  content: [{ type:"fields", fieldInfos: [
+    { fieldName:"piso", label:"Piso" }, { fieldName:"uso", label:"Uso del piso" },
+    { fieldName:"ini_plan", label:"Inicio planeado", format:{ dateFormat:"short-date" } },
+    { fieldName:"fin_plan", label:"Fin planeado", format:{ dateFormat:"short-date" } },
+    { fieldName:"fin_real", label:"Fin real / pronóstico", format:{ dateFormat:"short-date" } },
+    { fieldName:"retraso_d", label:"Retraso (días)" },
+    { fieldName:"costo_plan", label:"Costo planeado (COP)", format:{ digitSeparator:true, places:0 } },
+    { fieldName:"costo_real", label:"Costo real (COP)", format:{ digitSeparator:true, places:0 } },
+    { fieldName:"unidades", label:"Unidades del piso" }, { fieldName:"ocupantes", label:"Ocupantes proyectados" },
+    { fieldName:"base_z", label:"Cota base (m)" }, { fieldName:"altura", label:"Altura (m)" }] }]
+};
+
+const elev = { mode:"relative-to-ground", featureExpressionInfo:{ expression:"$feature.base_z" }, unit:"meters" };
+
+async function crearCapa() {
+  if (capa) { map.remove(capa); capa = null; lv = null; }
+  if (URL_CAPA) {
+    capa = new FeatureLayer({ url: URL_CAPA, outFields:["*"], elevationInfo: elev, popupTemplate: popup, title:"Torre (Enterprise)" });
+    await capa.load();
+    const r = await capa.queryFeatures({ where:"1=1", outFields:["*"], returnGeometry:true, num: 5000 });
+    rows = r.features.map((f) => ({ ...f.attributes, _oid: f.attributes[capa.objectIdField] }));
+    const ext = r.features.reduce((e, f) => e ? e.union(f.geometry.extent) : f.geometry.extent.clone(), null);
+    ed = { inicio: Math.min(...rows.map((x) => x.ini_plan)), fin: Math.max(...rows.map((x) => x.fin_real)), centro: ext.center, ext, altura: Math.max(...rows.map((x) => x.base_z + x.altura)) };
+    if (edif3d) edif3d.filter = new SceneFilter({ geometries:[Polygon.fromExtent(ext.clone().expand(1.4))], spatialRelationship:"disjoint" });
+    $("fuente").textContent = "Fuente: ArcGIS Enterprise"; $("fuente").classList.add("on");
+  } else {
+    ed = generarEdificio({ pisos: nPisos, pisosPodio: nPodio });
+    const fields = [{ name:"oid", type:"oid" }, ...CAMPOS.map((c) => ({ name:c.name, alias:c.alias, type:c.type, length:c.length }))];
+    capa = new FeatureLayer({ source: ed.features.map((f) => new Graphic({ geometry: new Polygon(f.geometry), attributes: f.attributes })),
+      fields, objectIdField:"oid", geometryType:"polygon", spatialReference:{ wkid:4326 }, elevationInfo: elev, popupTemplate: popup, title:"Torre (generada)" });
+    rows = ed.features.map((f) => ({ ...f.attributes, _oid: f.attributes.oid }));
+    const lp = new Polygon({ rings: ed.lote, spatialReference:{ wkid:4326 } });
+    lote.removeAll();
+    lote.add(new Graphic({ geometry: lp, symbol:{ type:"simple-fill", color:[120,92,60,0.55], outline:{ color:[245,158,11,0.9], width:1.5 } } }));
+    if (edif3d) edif3d.filter = new SceneFilter({ geometries:[lp], spatialRelationship:"disjoint" });
+  }
+  T0 = ed.inicio - 20 * DIA; T1 = ed.fin + 15 * DIA;
+  const sl = $("dia"); sl.max = Math.round((T1 - T0) / DIA);
+  $("ini").textContent = fmtF(T0); $("fin").textContent = fmtF(T1);
+  capa.renderer = renderer();
+  map.add(capa);
+  lv = await view.whenLayerView(capa);
+  aplicarFiltro();
+}
+
+function aplicarFiltro() {
+  const lista = [...compsOn].map((c) => `'${c.replace(/'/g, "''")}'`).join(",") || "''";
+  const where = `comp IN (${lista}) AND piso <= ${hastaPiso}`;
+  if (lv) lv.filter = { where };
+}
+
+// ---------- Indicadores ----------
+function estado() {
+  const n = rows.length; let inst = 0, prog = 0, venc = 0, p10 = 0, p30 = 0, p31 = 0;
+  const comp = {}, planOrd = [];
+  let BAC = 0, PV = 0, EV = 0, AC = 0; const fin = {};
+  for (const r of rows) {
+    const c = comp[r.comp] ??= { n:0, inst:0, tarde:0 }; c.n++;
+    const f = fin[r.comp] ??= { plan:0, pv:0, ev:0, ac:0 };
+    BAC += r.costo_plan; f.plan += r.costo_plan; planOrd.push(r.fin_plan);
+    if (r.fin_plan <= D) { prog++; PV += r.costo_plan; f.pv += r.costo_plan; }
+    if (r.fin_real <= D) { inst++; c.inst++; EV += r.costo_plan; AC += r.costo_real; f.ev += r.costo_plan; f.ac += r.costo_real; }
+    else if (r.fin_plan <= D) { venc++; c.tarde++; }
+    else { const d = (r.fin_plan - D) / DIA; if (d <= 10) p10++; else if (d <= 30) p30++; else p31++; }
+  }
+  planOrd.sort((a, b) => a - b);
+  const atrasoD = inst > 0 && inst < n ? Math.max(0, Math.round((D - planOrd[inst - 1]) / DIA)) : 0;
+  return { n, inst, prog, venc, p10, p30, p31, comp, atrasoD, BAC, PV, EV, AC, fin };
+}
+
+function anillo(p, txt) {
+  const R = 34, L = 2 * Math.PI * R;
+  return `<svg width="86" height="86" viewBox="0 0 86 86"><circle cx="43" cy="43" r="${R}" fill="none" stroke="#1c2633" stroke-width="8"/>
+  <circle cx="43" cy="43" r="${R}" fill="none" stroke="var(--ac)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${L * p / 100} ${L}" transform="rotate(-90 43 43)"/>
+  <text x="43" y="44" text-anchor="middle" fill="#e6edf3" font-size="17" font-weight="700">${Math.round(p)}%</text>
+  <text x="43" y="58" text-anchor="middle" fill="#8b98a9" font-size="8">${txt}</text></svg>`;
+}
+const fila = (color, nombre, v, total) => `<div class="fila"><span class="sw" style="background:${color}"></span><span>${nombre}</span>
+  <span class="num">${fmtN(v)} · ${pct(v, total).toFixed(1)}%</span><div class="bar"><i style="width:${pct(v, total)}%;background:${color}"></i></div></div>`;
+
+function panel4d(s) {
+  return `<div class="anillo">${anillo(pct(s.prog, s.n), "PROGRAMADO")}
+    <div><div class="t" style="margin:0">Progreso efectivo</div><div style="font-size:24px;font-weight:700">${pct(s.inst, s.n).toFixed(1)}%</div>
+    <div class="num">${s.atrasoD ? "≈ " + s.atrasoD + " días de retraso" : "Al día"}</div></div></div>
+  <div class="kpi"><div><b class="${s.prog > s.inst ? "tarde" : ""}">${pct(s.prog - s.inst, s.n).toFixed(1)}%</b><span>Detrás</span></div>
+    <div><b>${fmtN(s.venc)}</b><span>Vencidos</span></div><div><b>${fmtN(s.n)}</b><span>Componentes</span></div></div>
+  <div class="t">Desglose de estado</div>
+  ${fila(COL.Instalado, "Instalado", s.inst, s.n)}${fila(COL.Atrasado, "Atrasado (debía estar)", s.venc, s.n)}
+  ${fila(COL.p10, "Programado en ≤ 10 días", s.p10, s.n)}${fila(COL.p30, "Programado en 11–30 días", s.p30, s.n)}
+  ${fila(COL.p31, "Programado en más de 30 días", s.p31, s.n)}
+  <div class="t">Filtrar por capa <a href="#" id="todas" style="color:var(--ac)">mostrar todas</a></div>
+  ${COMPONENTES.map((c) => { const k = s.comp[c] || { n:0, inst:0, tarde:0 }; return `<label class="capa"><input type="checkbox" data-c="${esc(c)}" ${compsOn.has(c) ? "checked" : ""}>
+    <span>${esc(c)}</span><span class="num ${k.tarde ? "tarde" : ""}">${k.tarde ? k.tarde + " tarde · " : ""}${k.inst}/${k.n}</span></label>`; }).join("")}`;
+}
+
+function panel5d(s) {
+  const SPI = s.PV ? s.EV / s.PV : 1, CPI = s.AC ? s.EV / s.AC : 1, EAC = CPI ? s.BAC / CPI : s.BAC;
+  return `<div class="kpi"><div><b>${fmtCOP(s.BAC)}</b><span>Presupuesto (BAC)</span></div><div><b>${fmtCOP(s.PV)}</b><span>Valor planeado</span></div><div><b>${fmtCOP(s.EV)}</b><span>Valor ganado</span></div>
+    <div><b>${fmtCOP(s.AC)}</b><span>Costo real</span></div><div><b class="${SPI < 0.97 ? "tarde" : ""}">${SPI.toFixed(2)}</b><span>SPI (cronograma)</span></div><div><b class="${CPI < 0.97 ? "tarde" : ""}">${CPI.toFixed(2)}</b><span>CPI (costo)</span></div></div>
+  <div class="alerta ${CPI >= 0.99 ? "ok" : ""}">Proyección al cierre (EAC): <b>${fmtCOP(EAC)}</b> · desviación ${fmtCOP(Math.abs(EAC - s.BAC))} ${EAC > s.BAC ? "por encima" : "por debajo"} del presupuesto.</div>
+  <div class="t">Ejecución por componente</div>
+  <table><thead><tr><th>Componente</th><th>Presup.</th><th>Ejecutado</th><th>Real</th></tr></thead><tbody>
+  ${COMPONENTES.map((c) => { const f = s.fin[c] || { plan:0, ev:0, ac:0 }; return `<tr><td>${esc(c)}</td><td>${fmtCOP(f.plan)}</td><td>${pct(f.ev, f.plan).toFixed(0)}%</td><td class="${f.ac > f.ev * 1.05 ? "tarde" : ""}">${fmtCOP(f.ac)}</td></tr>`; }).join("")}
+  </tbody></table>
+  <div class="t">Leyenda</div>${[["#22c55e", "En o bajo presupuesto"], ["#f59e0b", "Sobrecosto ≤ 5 %"], ["#ef4444", "Sobrecosto > 5 %"], ["rgba(226,232,240,.25)", "Sin ejecutar a la fecha"]]
+    .map(([c, n]) => `<div class="fila"><span class="sw" style="background:${c}"></span><span>${n}</span><span></span></div>`).join("")}`;
+}
+
+function panelOc() {
+  const pisos = rows.filter((r) => r.comp === "Losas").sort((a, b) => b.piso - a.piso);
+  const porUso = {};
+  for (const p of pisos) { const u = porUso[p.uso] ??= { pisos:0, uni:0, oc:0, list:0 }; u.pisos++; u.uni += p.unidades; u.oc += p.ocupantes; if (p.fin_real <= D) u.list++; }
+  const tot = pisos.reduce((a, p) => a + p.ocupantes, 0), list = pisos.filter((p) => p.fin_real <= D).length;
+  return `<div class="kpi"><div><b>${fmtN(tot)}</b><span>Ocupantes proyectados</span></div><div><b>${pisos.length}</b><span>Pisos</span></div><div><b>${list}</b><span>Losas fundidas</span></div></div>
+  <div class="t">Por uso</div>
+  <table><thead><tr><th>Uso</th><th>Pisos</th><th>Unidades</th><th>Ocupantes</th></tr></thead><tbody>
+  ${Object.entries(porUso).map(([u, v]) => `<tr><td><span class="sw" style="display:inline-block;background:${USO[u] || "#888"};margin-right:6px"></span>${esc(u)}</td><td>${v.pisos}</td><td>${fmtN(v.uni)} ${UNI[u] || ""}</td><td>${fmtN(v.oc)}</td></tr>`).join("")}
+  </tbody></table>
+  <div class="t">Pisos <span>clic para resaltar</span></div>
+  <table><thead><tr><th>Piso</th><th>Uso</th><th>Unid.</th><th>Ocup.</th><th>Losa</th></tr></thead><tbody id="tpisos">
+  ${pisos.map((p) => `<tr data-p="${p.piso}" class="${p.piso === pisoSel ? "sel" : ""}"><td>P${p.piso}</td><td style="text-align:left">${esc(p.uso)}</td><td>${p.unidades}</td><td>${p.ocupantes}</td>
+    <td style="color:${p.fin_real <= D ? COL.Instalado : "var(--mu)"}">${p.fin_real <= D ? "✓" : fmtF(p.fin_real).replace(/ de /g, " ")}</td></tr>`).join("")}
+  </tbody></table>
+  <div class="nota">Unidades y ocupantes son valores ficticios de demostración (oficinas ≈ 1 persona por 9–12 m² útiles; vivienda ≈ 2,8–3,5 personas por apartamento).</div>`;
+}
+
+function panelCfg() {
+  const gen = !URL_CAPA;
+  const maxP = Math.max(...rows.map((r) => r.piso));
+  return `${gen ? `<div class="t" style="margin-top:0">Geometría paramétrica</div>
+  <div class="ctl"><span>Pisos totales</span><input type="range" id="cPisos" min="8" max="60" value="${nPisos}"><b id="vPisos">${nPisos}</b>
+  <span>Pisos de podio</span><input type="range" id="cPodio" min="1" max="6" value="${nPodio}"><b id="vPodio">${nPodio}</b></div>
+  <button class="b" id="regen" style="width:100%">Regenerar edificio</button>` :
+  `<div class="alerta ok">Conectado a la capa publicada en Enterprise. La geometría viene del servicio.</div>`}
+  <div class="t">Corte vertical</div>
+  <div class="ctl"><span>Ver hasta piso</span><input type="range" id="cHasta" min="1" max="${maxP}" value="${Math.min(hastaPiso, maxP)}"><b id="vHasta">${Math.min(hastaPiso, maxP)}</b></div>
+  <div class="t">Vistas</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="b" data-v="gen">General</button><button class="b" data-v="fach">Fachada</button><button class="b" data-v="cen">Cenital</button></div>
+  ${gen ? `<div class="t">Exportar para Enterprise</div>
+  <button class="b" id="dl" style="width:100%">Descargar GeoJSON de este edificio</button>
+  <div class="nota">Súbalo en Contenido → Nuevo elemento → publicar como capa de entidades alojada. Luego abra este visor con <code>?url=</code> y la URL de la capa (…/FeatureServer/0).</div>` : ""}`;
+}
+
+function pintar() {
+  D = T0 + (+$("dia").value) * DIA;
+  $("fecha").textContent = fmtF(D);
+  const s = estado();
+  $("atraso").textContent = s.atrasoD ? `≈ ${s.atrasoD} días de retraso · ${fmtN(s.n)} componentes` : `${fmtN(s.n)} componentes`;
+  if (capa) capa.renderer = renderer();
+  if (!enCfg()) $("cuerpo").innerHTML = modo === "4d" ? panel4d(s) : modo === "5d" ? panel5d(s) : modo === "oc" ? panelOc() : panelCfg();
+  sensores();
+}
+
+// ---------- Eventos ----------
+document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  modo = b.dataset.m === "cfg" ? (modo === "cfg" ? "4d" : modo) : b.dataset.m;
+  if (b.dataset.m === "cfg") { $("cuerpo").innerHTML = panelCfg(); return; }
+  pintar();
+});
+function enCfg() { return document.querySelector(".tabs button.on").dataset.m === "cfg"; }
+const _x = () => document.querySelector(".tabs button.on").dataset.m === "cfg";
+
+$("cuerpo").addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.dataset.c) { t.checked ? compsOn.add(t.dataset.c) : compsOn.delete(t.dataset.c); aplicarFiltro(); }
+});
+$("cuerpo").addEventListener("input", (e) => {
+  const t = e.target;
+  if (t.id === "cPisos") $("vPisos").textContent = t.value;
+  if (t.id === "cPodio") $("vPodio").textContent = t.value;
+  if (t.id === "cHasta") { $("vHasta").textContent = t.value; hastaPiso = +t.value; aplicarFiltro(); }
+});
+$("cuerpo").addEventListener("click", async (e) => {
+  const t = e.target.closest("button,a,tr[data-p]");
+  if (!t) return;
+  if (t.id === "todas") { e.preventDefault(); compsOn = new Set(COMPONENTES); aplicarFiltro(); pintar(); }
+  if (t.id === "regen") {
+    nPisos = +$("cPisos").value; nPodio = Math.min(+$("cPodio").value, nPisos); hastaPiso = 999; pisoSel = null;
+    await crearCapa(); $("dia").value = Math.round((hoyUTC() - T0) / DIA); pintar(); $("cuerpo").innerHTML = panelCfg();
+  }
+  if (t.id === "dl") {
+    const blob = new Blob([JSON.stringify(aGeoJSON(ed))], { type:"application/geo+json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `torre_rio_${nPisos}pisos.geojson`; a.click();
+  }
+  if (t.dataset.v) camara(t.dataset.v);
+  if (t.dataset.p) {
+    pisoSel = +t.dataset.p;
+    if (hl) hl.remove();
+    hl = lv?.highlight(rows.filter((r) => r.piso === pisoSel).map((r) => r._oid));
+    document.querySelectorAll("#tpisos tr").forEach((r) => r.classList.toggle("sel", +r.dataset.p === pisoSel));
+  }
+});
+
+function camara(v, inst) {
+  const ir = (c) => inst ? (view.camera = { ...c, position:{ ...c.position, spatialReference:{ wkid:4326 } } }) : view.goTo(c);
+  const c = URL_CAPA ? [ed.centro.longitude, ed.centro.latitude] : DEFAULTS.origen;
+  const h = ed.altura || 120, f = h / 117;
+  if (v === "cen") return ir({ position:{ longitude:c[0], latitude:c[1], z:Z0 + h + 300 }, tilt:0, heading:0 });
+  if (v === "fach") return ir({ position:{ longitude:c[0], latitude:c[1] - 0.0026 * f, z:Z0 + h * 0.5 }, tilt:86, heading:0 });
+  return ir({ position:{ longitude:c[0] - 0.0021 * f, latitude:c[1] - 0.0024 * f, z:Z0 + h * 1.5 + 40 }, heading:38, tilt:66 });
+}
+
+$("dia").addEventListener("input", pintar);
+const hoyUTC = () => { const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), 12); };
+$("hoy").onclick = () => { $("dia").value = Math.round((hoyUTC() - T0) / DIA); pintar(); };
+let timer = null;
+$("play").onclick = () => {
+  if (timer) { clearInterval(timer); timer = null; $("play").textContent = "▶ Timelapse"; return; }
+  if (+$("dia").value >= +$("dia").max) $("dia").value = 0;
+  $("play").textContent = "❚❚ Pausa";
+  timer = setInterval(() => {
+    const s = $("dia"); s.value = Math.min(+s.max, +s.value + 6); pintar();
+    if (+s.value >= +s.max) $("play").click();
+  }, 160);
+};
+
+// ---------- Sitio: clima real + sensores simulados ----------
+let clima = null;
+async function cargarClima() {
+  const [lon, lat] = DEFAULTS.origen;
+  try {
+    const [w, a] = await Promise.all([
+      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,precipitation&timezone=America%2FBogota`).then((r) => r.json()),
+      fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm10,pm2_5,us_aqi&timezone=America%2FBogota`).then((r) => r.json())
+    ]);
+    clima = { ...w.current, ...a.current };
+    $("hora").textContent = clima.time ? clima.time.slice(11) + " local" : "";
+    const q = clima.us_aqi;
+    $("clima").innerHTML = [
+      ["Temperatura", `${clima.temperature_2m} °C`], ["Humedad", `${clima.relative_humidity_2m} %`],
+      ["Viento / ráfagas", `${clima.wind_speed_10m} / ${clima.wind_gusts_10m} km/h`], ["Precipitación", `${clima.precipitation} mm`],
+      ["PM2.5 / PM10", `${clima.pm2_5} / ${clima.pm10} µg/m³`], ["Calidad del aire (US AQI)", `${q} · ${q <= 50 ? "Buena" : q <= 100 ? "Moderada" : "Dañina grupos sensibles"}`]
+    ].map(([k, v]) => `<div class="sen"><span>${k}</span><b>${esc(v)}</b></div>`).join("");
+  } catch (e) { $("clima").textContent = "No fue posible consultar Open-Meteo."; }
+  sensores();
+}
+function sensores() {
+  if (!ed) return;
+  const prog = Math.min(1, Math.max(0, (D - ed.inicio) / (ed.fin - ed.inicio)));
+  const activa = D >= ed.inicio && D <= ed.fin;
+  const seed = Math.floor(D / DIA), r = (k) => ((Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1;
+  const trab = activa ? Math.round(45 + 140 * Math.sin(Math.PI * prog) + r(1) * 20) : 0;
+  const ruido = activa ? (64 + r(2) * 18).toFixed(0) : 48;
+  const vib = activa ? (0.8 + r(3) * 3.4).toFixed(1) : "0.1";
+  const gruas = activa ? (prog < 0.85 ? 2 : 1) : 0;
+  $("sensores").innerHTML = [["Trabajadores en obra", trab], ["Grúas operando", gruas], ["Ruido perimetral", `${ruido} dB(A)`], ["Vibración (PPV)", `${vib} mm/s`]]
+    .map(([k, v]) => `<div class="sen"><span>${k}</span><b>${v}</b></div>`).join("");
+  const al = [];
+  if (clima) {
+    if (clima.wind_gusts_10m > 36) al.push("Ráfagas > 36 km/h: suspender izaje con grúa torre.");
+    if (clima.precipitation > 1) al.push("Lluvia activa: reprogramar vaciado de concreto y trabajos en altura.");
+    if (clima.pm10 > 75) al.push("PM10 elevado: humectar vías internas y cubrir acopios.");
+  }
+  if (+ruido > 78) al.push("Ruido > 78 dB(A) en el perímetro: revisar horario de equipos (simulado).");
+  $("alertas").innerHTML = al.length ? al.map((a) => `<div class="alerta">${esc(a)}</div>`).join("") : `<div class="alerta ok">Sin restricciones operativas en este momento.</div>`;
+}
+
+// ---------- Inicio ----------
+(async () => {
+  try {
+    await view.when();
+    await crearCapa();
+    try {
+      const c = URL_CAPA ? ed.centro : new Point({ longitude: DEFAULTS.origen[0], latitude: DEFAULTS.origen[1] });
+      Z0 = (await map.ground.queryElevation(c)).geometry.z;
+    } catch (e) { console.warn("elevación", e); }
+    $("dia").value = Math.round((Math.min(Math.max(hoyUTC(), T0), T1) - T0) / DIA);
+    pintar();
+    camara("gen", true);
+    $("carga").remove();
+    cargarClima();
+  } catch (e) {
+    console.error(e);
+    $("carga").textContent = "No se pudo cargar la escena: " + (e.message || e);
+  }
+})();
+}
+</script>
+</body>
+</html>
