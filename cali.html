@@ -4,14 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mirador del Sur · Ocupación y sismo (demo)</title>
-<link rel="stylesheet" href="https://js.arcgis.com/5.1/esri/themes/dark/main.css">
+<script>try{document.documentElement.dataset.tema=localStorage.getItem("tema")||(matchMedia("(prefers-color-scheme: light)").matches?"claro":"oscuro")}catch(e){document.documentElement.dataset.tema="oscuro"}</script>
+<link id="esriTema" rel="stylesheet" href="https://js.arcgis.com/5.1/esri/themes/dark/main.css">
+<script>if(document.documentElement.dataset.tema==="claro")document.getElementById("esriTema").href="https://js.arcgis.com/5.1/esri/themes/light/main.css"</script>
 <script type="importmap">{"imports":{"@arcgis/core/":"https://js.arcgis.com/5.1/@arcgis/core/"}}</script>
 <style>
-:root{--bg:#0d1117;--pn:rgba(13,17,23,.93);--ln:#263040;--tx:#e6edf3;--mu:#8b98a9;--ok:#22c55e;--bad:#ef4444;--warn:#f59e0b;--ac:#2dd4bf}
+:root{--bg:#202020;--pn:rgba(43,43,43,.97);--ln:#474747;--ln2:#3a3a3a;--tx:#f3f3f3;--mu:#a9a9a9;--ac:#009af2;--f2:#353535;--f3:#414141;--sel:rgba(0,154,242,.20);--ok:#35ac46;--bad:#fe583e;--warn:#edd317;--wbg:rgba(237,211,23,.12);--okbg:rgba(53,172,70,.14);--badbg:rgba(254,88,62,.14);--w10:#fc921f;--w30:#009af2;--sh:0 2px 8px rgba(0,0,0,.45);color-scheme:dark}
+:root[data-tema=claro]{--bg:#f8f8f8;--pn:rgba(255,255,255,.98);--ln:#d4d4d4;--ln2:#eaeaea;--tx:#151515;--mu:#6a6a6a;--ac:#007ac2;--f2:#f3f3f3;--f3:#e4e4e4;--sel:rgba(0,122,194,.12);--ok:#35ac46;--bad:#d83020;--warn:#c9a800;--wbg:#fffbe0;--okbg:#ebf6ed;--badbg:#fdeceb;--w10:#e8711a;--w30:#007ac2;--sh:0 2px 8px rgba(0,0,0,.16);color-scheme:light}
+
+
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px/1.45 "Avenir Next","Avenir","Helvetica Neue",Arial,sans-serif;overflow:hidden}
 #view{position:absolute;inset:0}
-.pn{position:absolute;background:var(--pn);border:1px solid var(--ln);border-radius:10px;backdrop-filter:blur(6px);z-index:5}
+.pn{position:absolute;background:var(--pn);border:1px solid var(--ln);border-radius:4px;box-shadow:var(--sh);z-index:5}
 header{top:10px;left:10px;right:10px;height:50px;display:flex;align-items:center;gap:12px;padding:0 14px}
 header h1{font-size:15px;margin:0;font-weight:650}
 header .sub{color:var(--mu);font-size:12px}
@@ -21,34 +26,34 @@ header .sub{color:var(--mu);font-size:12px}
 #izq{top:70px;left:10px;width:370px;bottom:84px;display:flex;flex-direction:column}
 #der{top:70px;right:10px;width:300px;max-height:calc(100% - 164px);overflow:auto;padding:12px}
 .tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--ln)}
-.tabs button{flex:1;background:none;border:1px solid transparent;color:var(--mu);padding:7px 2px;border-radius:7px;cursor:pointer;font:inherit;font-weight:600}
-.tabs button.on{background:#16202c;border-color:var(--ln);color:var(--tx)}
+.tabs button{flex:1;background:none;border:1px solid transparent;color:var(--mu);padding:7px 2px;border-radius:3px;cursor:pointer;font:inherit;font-weight:600}
+.tabs button.on{background:none;border-color:transparent;color:var(--tx);box-shadow:inset 0 -2px 0 var(--ac);border-radius:0}
 .cuerpo{overflow:auto;padding:12px;flex:1}
 .kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
-.kpi div{background:#121a24;border:1px solid var(--ln);border-radius:8px;padding:7px 8px}
+.kpi div{background:var(--f2);border:1px solid var(--ln);border-radius:3px;padding:7px 8px}
 .kpi b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
 .kpi span{color:var(--mu);font-size:10.5px}
 .t{color:var(--mu);font-size:11px;font-weight:600;margin:14px 0 6px;display:flex;justify-content:space-between;gap:8px}
 .fila{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center;padding:4px 0}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
-.bar{grid-column:2/4;height:5px;background:#1c2633;border-radius:3px;overflow:hidden;margin-top:-2px;position:relative}
+.bar{grid-column:2/4;height:5px;background:var(--f3);border-radius:3px;overflow:hidden;margin-top:-2px;position:relative}
 .bar i{position:absolute;left:0;top:0;height:100%}
 .num{font-variant-numeric:tabular-nums;color:var(--mu);white-space:nowrap}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-td,th{padding:4px 5px;border-bottom:1px solid #18212c;text-align:right}
+td,th{padding:4px 5px;border-bottom:1px solid var(--ln2);text-align:right}
 td:first-child,th:first-child{text-align:left}
 th{color:var(--mu);font-weight:600;font-size:11px}
-tbody tr[data-p]{cursor:pointer}tbody tr[data-p]:hover{background:#16202c}tr.sel{background:#123236}
-.alerta{border-left:3px solid var(--warn);background:#1d1a10;padding:7px 9px;border-radius:6px;margin:6px 0;font-size:12px}
-.alerta.ok{border-color:var(--ok);background:#0f1d14}.alerta.bad{border-color:var(--bad);background:#211012}
+tbody tr[data-p]{cursor:pointer}tbody tr[data-p]:hover{background:var(--f2)}tr.sel{background:var(--sel)}
+.alerta{border-left:3px solid var(--warn);background:var(--wbg);padding:7px 9px;border-radius:3px;margin:6px 0;font-size:12px}
+.alerta.ok{border-color:var(--ok);background:var(--okbg)}.alerta.bad{border-color:var(--bad);background:var(--badbg)}
 .nota{color:var(--mu);font-size:10.5px;margin-top:8px}
-select,button.b{background:#16202c;color:var(--tx);border:1px solid var(--ln);border-radius:7px;padding:6px 9px;font:inherit;cursor:pointer}
+select,button.b{background:var(--f2);color:var(--tx);border:1px solid var(--ln);border-radius:3px;padding:6px 9px;font:inherit;cursor:pointer}
 button.b:hover,select:hover{border-color:var(--ac)}
 button.b.on{border-color:var(--ac);color:var(--ac)}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .ctl{display:grid;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:center;margin:6px 0}
 input[type=range]{accent-color:var(--ac)}
-.capa{display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px solid #18212c;cursor:pointer}
+.capa{display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px solid var(--ln2);cursor:pointer}
 .capa input{accent-color:var(--ac)}
 #tl{left:390px;right:320px;bottom:10px;height:64px;padding:8px 14px;display:flex;flex-direction:column;gap:4px}
 #tl .r{display:flex;align-items:center;gap:10px}
@@ -389,9 +394,9 @@ const { N: NIV, alto: ALTO } = niveles();
 const E = G.espacios.map((e) => e.attributes);
 $("chipFuente").textContent = FUENTE === "portal" ? "Fuente: ArcGIS Enterprise (en vivo)" : "Fuente: generador local";
 $("chipFuente").classList.toggle("on", FUENTE === "portal");
-const COL_USO = { Vivienda:"#34d399", Oficinas:"#38bdf8", Comercio:"#f59e0b", Parqueadero:"#94a3b8" };
-const COL_GRP = { p_bebes:"#f472b6", p_ninos:"#fbbf24", p_adoles:"#a3e635", p_adultos:"#38bdf8", p_mayores:"#c084fc" };
-const DANO = [["Sin daño aparente","#22c55e"],["Leve","#a3e635"],["Moderado","#f59e0b"],["Severo","#ef4444"],["Muy severo","#7f1d1d"]];
+const COL_USO = { Vivienda:"#a7c636", Oficinas:"#149ece", Comercio:"#fc921f", Parqueadero:"#9e9e9e" };
+const COL_GRP = { p_bebes:"#f789d8", p_ninos:"#f5c242", p_adoles:"#c3d66a", p_adultos:"#149ece", p_mayores:"#b67ab4" };
+const DANO = [["Sin daño aparente","#35ac46"],["Leve","#c3d66a"],["Moderado","#fc921f"],["Severo","#d83020"],["Muy severo","#6e1a12"]];
 const INT = { VI:0.05, VII:0.15, VIII:0.28, IX:0.45 };
 
 // ---------- Presencia por hora ----------
@@ -440,7 +445,7 @@ const lEtq = new GraphicsLayer({ elevationInfo: { mode: "relative-to-ground" }, 
 let ctx = null;
 try { ctx = new SceneLayer({ url: "https://basemaps3d.arcgis.com/arcgis/rest/services/Esri3D_Buildings_v1/SceneServer/layers/0", popupEnabled: false, opacity: 0.85 }); map.add(ctx); } catch (e) { console.warn(e); }
 map.addMany([lZon, lEsp, lRut, lPto, lEtq]);
-const view = new SceneView({ container: "view", map, popupEnabled: false, qualityProfile: "high",
+const view = window.__view = new SceneView({ container: "view", map, popupEnabled: false, qualityProfile: "high",
   environment: { lighting: { type: "sun", directShadowsEnabled: true }, atmosphereEnabled: true },
   camera: { position: { longitude: ORIGEN[0] - 0.0016, latitude: ORIGEN[1] - 0.0019, z: 960 + 200 }, heading: 38, tilt: 64 } });
 
@@ -451,20 +456,20 @@ const extr = (c, a, h, edge = [0, 0, 0, 0.3]) => ({ type: "polygon-3d", symbolLa
 const GE = G.espacios.map((e) => new Graphic({ geometry: polyZ(e.ll, e.attributes.base_z), attributes: e.attributes }));
 lEsp.addMany(GE);
 // Zonas
-const COL_ZON = { Lote:["#8b6b4a",.45], "Zona de aislamiento":["#ef4444",.28], "Punto de encuentro":["#22c55e",.45], "Zona de maniobra":["#3b82f6",.4], "Acceso vehicular":["#64748b",.55], "Corredor peatonal":["#facc15",.55] };
+const COL_ZON = { Lote:["#8c6d4f",.45], "Zona de aislamiento":["#d83020",.28], "Punto de encuentro":["#35ac46",.45], "Zona de maniobra":["#007ac2",.4], "Acceso vehicular":["#6e6e6e",.55], "Corredor peatonal":["#ffde3e",.55] };
 for (const z of G.zonas) {
   const [c, a] = COL_ZON[z.attributes.tipo] || ["#888", .3];
   lZon.add(new Graphic({ geometry: new Polygon({ spatialReference: { wkid: 4326 }, rings: z.ll }), attributes: z.attributes,
     symbol: { type: "simple-fill", color: [...rgb(c), a], outline: { color: [...rgb(c), 0.95], width: 1.5 } } }));
 }
 // Rutas
-const COL_RUT = { Horizontal:"#22c55e", Vertical:"#4ade80", Exterior:"#facc15" };
+const COL_RUT = { Horizontal:"#35ac46", Vertical:"#5fbf5a", Exterior:"#ffde3e" };
 const GR = G.rutas.map((r) => new Graphic({ geometry: new Polyline({ hasZ: true, spatialReference: { wkid: 4326 }, paths: r.llp }),
   attributes: r.attributes, symbol: { type: "line-3d", symbolLayers: [{ type: "path", profile: "circle", width: r.attributes.tipo === "Exterior" ? 1.2 : 0.5, height: r.attributes.tipo === "Exterior" ? 0.3 : 0.5, material: { color: COL_RUT[r.attributes.tipo] } }] } }));
 lRut.addMany(GR);
 // Puntos
-const ICO = { Salida:["#22c55e","square",2.5], "Punto de encuentro":["#22c55e","circle",9], Hidrante:["#ef4444","circle",2.2], "Acceso bomberos":["#3b82f6","triangle",4], "Botiquín / DEA":["#f472b6","cross",2.2], "Zona de rescate":["#facc15","diamond",3],
-  Extintor:["#ef4444","circle",0.6], "Gabinete contra incendio":["#dc2626","square",0.7], "Pulsador de alarma":["#f97316","circle",0.45] };
+const ICO = { Salida:["#35ac46","square",2.5], "Punto de encuentro":["#35ac46","circle",9], Hidrante:["#d83020","circle",2.2], "Acceso bomberos":["#007ac2","triangle",4], "Botiquín / DEA":["#f789d8","cross",2.2], "Zona de rescate":["#ffde3e","diamond",3],
+  Extintor:["#d83020","circle",0.6], "Gabinete contra incendio":["#c0281b","square",0.7], "Pulsador de alarma":["#e8711a","circle",0.45] };
 const GP = G.puntos.map((p) => { const [c, prim, s] = ICO[p.attributes.tipo] || ["#fff","circle",1];
   const etiqueta = ["Salida","Punto de encuentro","Hidrante","Acceso bomberos","Zona de rescate"].includes(p.attributes.tipo);
   return new Graphic({ geometry: new Point({ longitude: p.lon, latitude: p.lat, z: p.z }), attributes: { ...p.attributes, _et: etiqueta },
@@ -522,23 +527,23 @@ function evacuacion(h) {
 // ---------- Simbología ----------
 function colorDe(a, pres) {
   const t = a.tipo, u = a.uso;
-  if (u === "Estructura") return t === "Cubierta" ? ["#64748b", 0.9] : ["#9ca3af", 0.45];
-  if (t === "Escalera") return ["#ef4444", 0.9];
-  if (t === "Ascensor") return ["#a78bfa", 0.85];
-  if (t === "Cuarto de máquinas") return ["#64748b", 0.9];
-  if (u === "Circulación") return t === "Rampa vehicular" || t === "Vía vehicular" ? ["#475569", 0.8] : ["#e5e7eb", 0.28];
+  if (u === "Estructura") return t === "Cubierta" ? ["#6e6e6e", 0.9] : ["#a0a0a0", 0.45];
+  if (t === "Escalera") return ["#d83020", 0.9];
+  if (t === "Ascensor") return ["#9e559c", 0.85];
+  if (t === "Cuarto de máquinas") return ["#6e6e6e", 0.9];
+  if (u === "Circulación") return t === "Rampa vehicular" || t === "Vía vehicular" ? ["#5a5a5a", 0.8] : ["#e4e4e4", 0.28];
   if (color === "dano") { const d = dano(a.piso); return [DANO[d][1], 0.85]; }
   if (color === "pres" || color === "vul") {
-    if (!["Apartamento", "Oficina", "Local comercial"].includes(t)) return ["#cbd5e1", 0.18];
+    if (!["Apartamento", "Oficina", "Local comercial"].includes(t)) return ["#cfcfcf", 0.18];
     const v = color === "pres" ? pres.tot / Math.max(1, a.area_m2) : pres.vul;
     const cortes = color === "pres" ? [0.005, 0.02, 0.05, 0.1, 0.2] : [0.3, 1, 2, 3, 5];
-    const pal = color === "pres" ? ["#1e293b", "#164e63", "#0e7490", "#06b6d4", "#facc15", "#f97316"] : ["#1e293b", "#fde68a", "#fbbf24", "#f97316", "#ef4444", "#991b1b"];
+    const pal = color === "pres" ? ["#3a3a3a", "#174b68", "#1f6f99", "#2b8fc6", "#ffde3e", "#e8711a"] : ["#3a3a3a", "#fbe9a3", "#f5c242", "#e8711a", "#d83020", "#8c1d12"];
     let i = 0; while (i < cortes.length && v >= cortes[i]) i++;
     return [pal[i], i === 0 ? 0.35 : 0.9];
   }
-  if (t === "Cupo PMR") return ["#60a5fa", 0.9];
-  if (t === "Cupo motos") return ["#d4d4d8", 0.9];
-  if (u === "Vivienda" && a.pob_total === 0) return ["#34d399", 0.3];
+  if (t === "Cupo PMR") return ["#5aa9e0", 0.9];
+  if (t === "Cupo motos") return ["#d4d4d4", 0.9];
+  if (u === "Vivienda" && a.pob_total === 0) return ["#a7c636", 0.3];
   return [COL_USO[u] || "#888", 0.85];
 }
 function pintarEdificio() {
@@ -584,9 +589,9 @@ function panelOc() {
   const UN = { Vivienda:"aptos", Oficinas:"oficinas", Comercio:"locales", Parqueadero:"cupos" };
   return `<div class="row"><span class="num">Colorear por</span>
     <select id="selColor"><option value="uso" ${color === "uso" ? "selected" : ""}>Uso</option><option value="pres" ${color === "pres" ? "selected" : ""}>Personas presentes (densidad)</option><option value="vul" ${color === "vul" ? "selected" : ""}>Personas prioritarias</option></select></div>
-  ${color === "uso" ? ley([["Vivienda", COL_USO.Vivienda], ["Oficinas", COL_USO.Oficinas], ["Comercio", COL_USO.Comercio], ["Parqueadero", COL_USO.Parqueadero], ["Cupo PMR", "#60a5fa"], ["Escaleras", "#ef4444"], ["Ascensores", "#a78bfa"]])
-    : color === "pres" ? ley([["Vacío", "#1e293b"], ["< 0,02 p/m²", "#164e63"], ["< 0,05", "#0e7490"], ["< 0,1", "#06b6d4"], ["< 0,2", "#facc15"], ["≥ 0,2", "#f97316"]])
-    : ley([["0", "#1e293b"], ["1", "#fbbf24"], ["2", "#f97316"], ["3–4", "#ef4444"], ["5+", "#991b1b"]])}
+  ${color === "uso" ? ley([["Vivienda", COL_USO.Vivienda], ["Oficinas", COL_USO.Oficinas], ["Comercio", COL_USO.Comercio], ["Parqueadero", COL_USO.Parqueadero], ["Cupo PMR", "#5aa9e0"], ["Escaleras", "#d83020"], ["Ascensores", "#9e559c"]])
+    : color === "pres" ? ley([["Vacío", "#3a3a3a"], ["< 0,02 p/m²", "#174b68"], ["< 0,05", "#1f6f99"], ["< 0,1", "#2b8fc6"], ["< 0,2", "#ffde3e"], ["≥ 0,2", "#e8711a"]])
+    : ley([["0", "#3a3a3a"], ["1", "#f5c242"], ["2", "#e8711a"], ["3–4", "#d83020"], ["5+", "#8c1d12"]])}
   <div class="kpi"><div><b>${fN(T.tot)}</b><span>Personas presentes a las ${hh(H)}</span></div><div><b>${fN(T.vul)}</b><span>Prioritarias (bebés, mayores, discapacidad)</span></div><div><b>${fN(T.movred)}</b><span>Movilidad reducida</span></div></div>
   <div class="t">Por uso</div>
   <table><thead><tr><th>Uso</th><th>Pisos</th><th>Unidades</th><th>Población</th><th>Ahora</th></tr></thead><tbody>
@@ -829,5 +834,195 @@ let Z0 = 960;
 })();
 }
 </script>
-<style>.tgl{display:flex;gap:4px;margin-left:8px}.tgl button{background:#16202c;color:#e6edf3;border:1px solid #263040;border-radius:7px;padding:5px 9px;font:inherit;font-size:12px;cursor:pointer}.tgl button:hover{border-color:#2dd4bf}.tgl button.off{opacity:.45;text-decoration:line-through}body.sin-izq #izq,body.sin-der #der,body.sin-tl #tl{display:none!important}body.sin-izq #tl{left:10px!important}body.sin-der #tl{right:10px!important}</style><script>{const H=document.querySelector('header'),d=document.createElement('div');d.className='tgl';const P=[['izq','Panel','Panel izquierdo (tecla 1)'],['der',document.getElementById('ficha')?'Ficha':'Sitio','Panel derecho (tecla 2)'],['tl','Tiempo','Barra de tiempo (tecla 3)']];let st={};try{st=JSON.parse(localStorage.getItem('paneles')||'{}')}catch(e){}d.innerHTML=P.map(([k,n,t])=>'<button data-k="'+k+'" title="Mostrar u ocultar: '+t+'">'+n+'</button>').join('')+'<button data-k="all" title="Ocultar o mostrar todos (tecla H)">⛶</button>';H.append(d);const ap=()=>{for(const [k] of P){document.body.classList.toggle('sin-'+k,!!st[k]);d.querySelector('[data-k='+k+']').classList.toggle('off',!!st[k])}try{localStorage.setItem('paneles',JSON.stringify(st))}catch(e){}};d.onclick=(e)=>{const k=e.target.dataset.k;if(!k)return;if(k==='all'){const v=P.some(([x])=>!st[x]);for(const [x] of P)st[x]=v}else st[k]=!st[k];ap()};addEventListener('keydown',(e)=>{if(e.target.matches('input,select,textarea'))return;const m={'1':'izq','2':'der','3':'tl'}[e.key];if(m){st[m]=!st[m];ap()}if(e.key==='h'||e.key==='H')d.querySelector('[data-k=all]').click()});ap()}</script></body>
+<style>.tgl{display:flex;gap:4px;margin-left:8px}.tgl button{background:var(--f2);color:var(--tx);border:1px solid var(--ln);border-radius:3px;padding:5px 9px;font:inherit;font-size:12px;cursor:pointer}.tgl button:hover{border-color:var(--ac)}.tgl button.off{opacity:.45;text-decoration:line-through}body.sin-izq #izq,body.sin-der #der,body.sin-tl #tl{display:none!important}body.sin-izq #tl{left:10px!important}body.sin-der #tl{right:10px!important}</style><script>{const H=document.querySelector('header'),d=document.createElement('div');d.className='tgl';const P=[['izq','Panel','Panel izquierdo (tecla 1)'],['der',document.getElementById('ficha')?'Ficha':'Sitio','Panel derecho (tecla 2)'],['tl','Tiempo','Barra de tiempo (tecla 3)']];let st={};try{st=JSON.parse(localStorage.getItem('paneles')||'{}')}catch(e){}d.innerHTML=P.map(([k,n,t])=>'<button data-k="'+k+'" title="Mostrar u ocultar: '+t+'">'+n+'</button>').join('')+'<button data-k="all" title="Ocultar o mostrar todos (tecla H)">⛶</button>';H.append(d);const ap=()=>{for(const [k] of P){document.body.classList.toggle('sin-'+k,!!st[k]);d.querySelector('[data-k='+k+']').classList.toggle('off',!!st[k])}try{localStorage.setItem('paneles',JSON.stringify(st))}catch(e){}};d.onclick=(e)=>{const k=e.target.dataset.k;if(!k)return;if(k==='all'){const v=P.some(([x])=>!st[x]);for(const [x] of P)st[x]=v}else st[k]=!st[k];ap()};addEventListener('keydown',(e)=>{if(e.target.matches('input,select,textarea'))return;const m={'1':'izq','2':'der','3':'tl'}[e.key];if(m){st[m]=!st[m];ap()}if(e.key==='h'||e.key==='H')d.querySelector('[data-k=all]').click()});ap()}</script><style>
+.herr{display:flex;gap:4px;margin-left:6px}
+.herr button{background:var(--f2);color:var(--tx);border:1px solid var(--ln);border-radius:3px;padding:5px 9px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.herr button:hover,.herr button.on{border-color:var(--ac);color:var(--ac)}
+#pop{top:70px;right:10px;width:340px;max-height:calc(100% - 90px);overflow:auto;padding:12px;z-index:9;display:none}
+#pop.ver{display:block}
+#pop h4{margin:0 0 8px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+#pop h4 button{background:none;border:0;color:var(--mu);font-size:16px;cursor:pointer}
+#pop .t2{color:var(--mu);font-size:11px;font-weight:600;margin:12px 0 6px}
+.bmg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.bmg button{background:var(--f2);border:1px solid var(--ln);border-radius:3px;padding:3px;cursor:pointer;color:var(--tx);font:inherit;font-size:10.5px;text-align:left}
+.bmg button.on{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.bmg img{display:block;width:100%;height:58px;object-fit:cover;background:var(--f3);border-radius:2px;margin-bottom:3px}
+#pop input[type=text]{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:3px;padding:6px 8px;font:inherit;font-size:12px}
+#pop input[type=text]:focus{outline:2px solid var(--ac);outline-offset:-1px}
+.fila2{display:flex;gap:6px;margin-top:6px}
+.btn{background:var(--ac);color:#fff;border:1px solid var(--ac);border-radius:3px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.btn.sec{background:var(--f2);color:var(--tx);border-color:var(--ln)}
+.btn:disabled{opacity:.5;cursor:wait}
+.msg{font-size:11.5px;margin-top:6px;color:var(--mu)}.msg.err{color:var(--bad)}
+.capx{border:1px solid var(--ln2);border-radius:3px;padding:6px 8px;margin-top:6px}
+.capx .r1{display:flex;align-items:center;gap:6px}
+.capx .r1 b{flex:1;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.capx .r1 button{background:none;border:0;color:var(--mu);cursor:pointer;font-size:13px;padding:0 3px}
+.capx .r1 button:hover{color:var(--ac)}
+.capx small{color:var(--mu);font-size:10.5px}
+.capx input[type=range]{width:100%;accent-color:var(--ac)}
+.res{max-height:200px;overflow:auto;margin-top:6px}
+.res div{padding:5px 4px;border-bottom:1px solid var(--ln2);cursor:pointer;font-size:12px}
+.res div:hover{background:var(--sel)}
+.res small{display:block;color:var(--mu);font-size:10.5px}
+</style>
+<aside id="pop" class="pn" aria-live="polite"></aside>
+<script type="module">
+import Basemap from "@arcgis/core/Basemap.js";
+import TileLayer from "@arcgis/core/layers/TileLayer.js";
+import VectorTileLayer from "@arcgis/core/layers/VectorTileLayer.js";
+import OpenStreetMapLayer from "@arcgis/core/layers/OpenStreetMapLayer.js";
+import Layer from "@arcgis/core/layers/Layer.js";
+import Portal from "@arcgis/core/portal/Portal.js";
+{
+const AGS = "https://services.arcgisonline.com/ArcGIS/rest/services/";
+const PORTAL = new URLSearchParams(location.search).get("portal") || "https://arcgis.esri.co/portal";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const BASES = [
+  { id: "img", n: "Imágenes", b: ["World_Imagery"] },
+  { id: "imgl", n: "Imágenes con etiquetas", b: ["World_Imagery"], r: ["Reference/World_Boundaries_and_Places"] },
+  { id: "topo", n: "Topográfico", b: ["World_Topo_Map"] },
+  { id: "calles", n: "Calles", b: ["World_Street_Map"] },
+  { id: "gris", n: "Gris claro", b: ["Canvas/World_Light_Gray_Base"], r: ["Canvas/World_Light_Gray_Reference"] },
+  { id: "osc", n: "Gris oscuro", b: ["Canvas/World_Dark_Gray_Base"], r: ["Canvas/World_Dark_Gray_Reference"] },
+  { id: "natgeo", n: "National Geographic", b: ["NatGeo_World_Map"] },
+  { id: "terr", n: "Relieve sombreado", b: ["World_Hillshade"] },
+  { id: "osm", n: "OpenStreetMap", osm: true, th: "https://tile.openstreetmap.org/5/9/15.png" },
+];
+const mk = (def) => def.osm ? new Basemap({ baseLayers: [new OpenStreetMapLayer()], title: def.n, id: def.id })
+  : new Basemap({ title: def.n, id: def.id, baseLayers: def.b.map((u) => new TileLayer({ url: AGS + u + "/MapServer" })),
+      referenceLayers: (def.r || []).map((u) => new TileLayer({ url: AGS + u + "/MapServer" })) });
+const thumb = (def) => def.th || (AGS + def.b[0] + "/MapServer/info/thumbnail");
+
+let view, actual = "img", portalBases = [], extra = [];
+const pop = document.getElementById("pop");
+const H = document.querySelector("header");
+const herr = document.createElement("div"); herr.className = "herr";
+herr.innerHTML = '<button data-a="bm" title="Elegir mapa base">🗺 Mapa base</button><button data-a="capa" title="Agregar capas de servicios ArcGIS">＋ Capas</button><button data-a="tema" title="Cambiar a vista clara u oscura"></button>';
+H.append(herr);
+const bTema = herr.querySelector("[data-a=tema]");
+const pintaTema = () => { const c = document.documentElement.dataset.tema === "claro"; bTema.textContent = c ? "☾ Oscuro" : "☀ Claro"; };
+pintaTema();
+bTema.onclick = () => {
+  const t = document.documentElement.dataset.tema === "claro" ? "oscuro" : "claro";
+  document.documentElement.dataset.tema = t;
+  document.getElementById("esriTema").href = "https://js.arcgis.com/5.1/esri/themes/" + (t === "claro" ? "light" : "dark") + "/main.css";
+  try { localStorage.setItem("tema", t); } catch (e) {}
+  pintaTema();
+  dispatchEvent(new CustomEvent("tema", { detail: t }));
+};
+let abierto = null;
+herr.onclick = (e) => {
+  const a = e.target.closest("button")?.dataset.a; if (!a || a === "tema") return;
+  if (abierto === a) { cerrar(); return; }
+  abierto = a; herr.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.a === a));
+  pop.classList.add("ver"); a === "bm" ? pintaBM() : pintaCapas();
+};
+function cerrar() { abierto = null; pop.classList.remove("ver"); herr.querySelectorAll("button").forEach((b) => b.classList.remove("on")); }
+addEventListener("keydown", (e) => { if (e.key === "Escape" && abierto) cerrar(); });
+
+// ---------- Mapas base ----------
+function pintaBM() {
+  pop.innerHTML = `<h4>Mapa base <button title="Cerrar" data-x>✕</button></h4>
+  <div class="bmg">${BASES.map((d) => `<button data-b="${d.id}" class="${actual === d.id ? "on" : ""}"><img loading="lazy" alt="" src="${thumb(d)}">${esc(d.n)}</button>`).join("")}</div>
+  <div class="t2">Galería de mapas base de la organización</div>
+  ${portalBases.length ? `<div class="bmg">${portalBases.map((b, i) => `<button data-p="${i}" class="${actual === "p" + i ? "on" : ""}"><img loading="lazy" alt="" src="${esc(b.thumbnailUrl || "")}">${esc(b.title)}</button>`).join("")}</div>`
+    : `<button class="btn sec" id="cargaGal">Cargar galería del portal</button><div class="msg" id="msgGal">${esc(PORTAL.replace("https://", ""))} · puede pedir inicio de sesión</div>`}
+  <div class="t2">Desde un servicio (URL o ID de ítem)</div>
+  <input type="text" id="bmUrl" placeholder="…/MapServer, …/VectorTileServer o ID de ítem">
+  <div class="fila2"><button class="btn" id="bmAdd">Usar como mapa base</button></div><div class="msg" id="bmMsg"></div>`;
+  pop.querySelector("[data-x]").onclick = cerrar;
+  pop.querySelectorAll("[data-b]").forEach((b) => b.onclick = () => { const d = BASES.find((x) => x.id === b.dataset.b); usar(mk(d), d.id); });
+  pop.querySelectorAll("[data-p]").forEach((b) => b.onclick = () => usar(portalBases[+b.dataset.p].clone(), "p" + b.dataset.p));
+  const g = pop.querySelector("#cargaGal");
+  if (g) g.onclick = async () => {
+    g.disabled = true; const m = pop.querySelector("#msgGal"); m.textContent = "Consultando la galería…"; m.className = "msg";
+    try {
+      const p = new Portal({ url: PORTAL }); await p.load();
+      portalBases = await p.fetchBasemaps();
+      if (!portalBases.length) throw new Error("La organización no tiene galería de mapas base configurada");
+      pintaBM();
+    } catch (e) { g.disabled = false; m.textContent = "No se pudo cargar: " + (e.message || e); m.className = "msg err"; }
+  };
+  pop.querySelector("#bmAdd").onclick = async () => {
+    const v = pop.querySelector("#bmUrl").value.trim(), m = pop.querySelector("#bmMsg"); if (!v) return;
+    m.className = "msg"; m.textContent = "Cargando…";
+    try {
+      let lyr;
+      if (/^[0-9a-f]{32}$/i.test(v)) lyr = await Layer.fromPortalItem({ portalItem: { id: v, portal: { url: PORTAL } } });
+      else if (/VectorTileServer/i.test(v)) lyr = new VectorTileLayer({ url: v });
+      else lyr = new TileLayer({ url: v });
+      await lyr.load();
+      usar(new Basemap({ baseLayers: [lyr], title: lyr.title || "Personalizado" }), "url");
+      m.textContent = "Mapa base aplicado: " + (lyr.title || v);
+    } catch (e) { m.className = "msg err"; m.textContent = "No se pudo usar como mapa base: " + (e.message || e); }
+  };
+}
+function usar(bm, id) { view.map.basemap = bm; actual = id; if (abierto === "bm") pintaBM(); }
+
+// ---------- Capas de servicios ----------
+const TIPOS = { feature: "Entidades", scene: "Escena 3D", "map-image": "Mapa (MapServer)", tile: "Teselas", "vector-tile": "Teselas vectoriales",
+  imagery: "Imágenes", "imagery-tile": "Teselas de imágenes", "building-scene": "BIM / edificio", "integrated-mesh": "Malla 3D", "point-cloud": "Nube de puntos",
+  "elevation": "Elevación", group: "Grupo", wms: "WMS", wmts: "WMTS", geojson: "GeoJSON", csv: "CSV", kml: "KML", "voxel": "Vóxel" };
+function pintaCapas() {
+  pop.innerHTML = `<h4>Agregar capas <button title="Cerrar" data-x>✕</button></h4>
+  <div class="t2" style="margin-top:0">URL de servicio ArcGIS o ID de ítem</div>
+  <input type="text" id="lyUrl" placeholder="https://…/FeatureServer/0, …/MapServer, …/SceneServer">
+  <div class="fila2"><button class="btn" id="lyAdd">Agregar</button><button class="btn sec" id="lyEj">Ejemplo</button></div>
+  <div class="msg" id="lyMsg">Acepta FeatureServer, MapServer, ImageServer, SceneServer, VectorTileServer o un ID de ítem de ${esc(PORTAL.replace("https://", ""))}.</div>
+  <div class="t2">Buscar en el portal</div>
+  <div class="fila2" style="margin-top:0"><input type="text" id="lyQ" placeholder="Palabra clave (ej. Cali, predios, sismo)"><button class="btn sec" id="lyBus">Buscar</button></div>
+  <div class="res" id="lyRes"></div>
+  <div class="t2">Capas agregadas (${extra.length})</div>
+  <div id="lyLista">${extra.length ? "" : '<div class="msg">Aún no has agregado capas.</div>'}</div>`;
+  pop.querySelector("[data-x]").onclick = cerrar;
+  const inp = pop.querySelector("#lyUrl"), msg = pop.querySelector("#lyMsg");
+  pop.querySelector("#lyEj").onclick = () => { inp.value = "https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/World_Cities/FeatureServer/0"; };
+  const agregar = async (src, boton) => {
+    msg.className = "msg"; msg.textContent = "Cargando capa…"; if (boton) boton.disabled = true;
+    try {
+      const lyr = /^[0-9a-f]{32}$/i.test(src)
+        ? await Layer.fromPortalItem({ portalItem: { id: src, portal: { url: PORTAL } } })
+        : await Layer.fromArcGISServerUrl({ url: src });
+      await lyr.load();
+      if (lyr.type === "elevation") view.map.ground.layers.add(lyr); else view.map.add(lyr);
+      extra.push(lyr);
+      lyr.when(() => { if (lyr.fullExtent) view.goTo(lyr.fullExtent).catch(() => {}); });
+      pintaCapas();
+      pop.querySelector("#lyMsg").textContent = "Agregada: " + (lyr.title || src);
+    } catch (e) { msg.className = "msg err"; msg.textContent = "No se pudo agregar: " + (e.message || e); if (boton) boton.disabled = false; }
+  };
+  pop.querySelector("#lyAdd").onclick = (e) => { const v = inp.value.trim(); if (v) agregar(v, e.target); };
+  inp.onkeydown = (e) => { if (e.key === "Enter") pop.querySelector("#lyAdd").click(); };
+  const bus = async () => {
+    const q = pop.querySelector("#lyQ").value.trim(), r = pop.querySelector("#lyRes");
+    r.innerHTML = '<div class="msg">Buscando…</div>';
+    try {
+      const p = new Portal({ url: PORTAL }); await p.load();
+      const tipos = '(type:"Feature Service" OR type:"Scene Service" OR type:"Map Service" OR type:"Image Service" OR type:"Vector Tile Service")';
+      const res = await p.queryItems({ query: (q ? q + " AND " : "") + tipos, num: 25, sortField: "modified", sortOrder: "desc" });
+      r.innerHTML = res.results.length ? res.results.map((it) => `<div data-id="${esc(it.id)}">${esc(it.title)}<small>${esc(it.type)} · ${esc(it.owner)}</small></div>`).join("") : '<div class="msg">Sin resultados.</div>';
+      r.querySelectorAll("[data-id]").forEach((d) => d.onclick = () => agregar(d.dataset.id));
+    } catch (e) { r.innerHTML = `<div class="msg err">No se pudo buscar: ${esc(e.message || e)}</div>`; }
+  };
+  pop.querySelector("#lyBus").onclick = bus;
+  pop.querySelector("#lyQ").onkeydown = (e) => { if (e.key === "Enter") bus(); };
+  const lista = pop.querySelector("#lyLista");
+  extra.forEach((l, i) => {
+    const d = document.createElement("div"); d.className = "capx";
+    d.innerHTML = `<div class="r1"><input type="checkbox" ${l.visible ? "checked" : ""} title="Mostrar u ocultar"><b title="${esc(l.title)}">${esc(l.title || "Capa")}</b>
+      <button data-z title="Acercar a la capa">⤢</button><button data-q title="Quitar capa">✕</button></div>
+      <small>${esc(TIPOS[l.type] || l.type)}</small><input type="range" min="0" max="1" step="0.05" value="${l.opacity}" title="Transparencia">`;
+    d.querySelector("input[type=checkbox]").onchange = (e) => { l.visible = e.target.checked; };
+    d.querySelector("input[type=range]").oninput = (e) => { l.opacity = +e.target.value; };
+    d.querySelector("[data-z]").onclick = () => { if (l.fullExtent) view.goTo(l.fullExtent).catch(() => {}); };
+    d.querySelector("[data-q]").onclick = () => { (l.type === "elevation" ? view.map.ground.layers : view.map.layers).remove(l); extra.splice(i, 1); pintaCapas(); };
+    lista.append(d);
+  });
+}
+
+const espera = setInterval(() => { if (window.__view) { clearInterval(espera); view = window.__view; } }, 200);
+}
+</script>
+</body>
 </html>
