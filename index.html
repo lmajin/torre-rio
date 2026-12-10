@@ -4,14 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Torre Río · Demo 4D/5D</title>
-<link rel="stylesheet" href="https://js.arcgis.com/5.1/esri/themes/dark/main.css">
+<script>try{document.documentElement.dataset.tema=localStorage.getItem("tema")||(matchMedia("(prefers-color-scheme: light)").matches?"claro":"oscuro")}catch(e){document.documentElement.dataset.tema="oscuro"}</script>
+<link id="esriTema" rel="stylesheet" href="https://js.arcgis.com/5.1/esri/themes/dark/main.css">
+<script>if(document.documentElement.dataset.tema==="claro")document.getElementById("esriTema").href="https://js.arcgis.com/5.1/esri/themes/light/main.css"</script>
 <script type="importmap">{"imports":{"@arcgis/core/":"https://js.arcgis.com/5.1/@arcgis/core/"}}</script>
 <style>
-:root{--bg:#0d1117;--pn:rgba(13,17,23,.92);--ln:#263040;--tx:#e6edf3;--mu:#8b98a9;--ok:#22c55e;--bad:#ef4444;--w10:#f59e0b;--w30:#3b82f6;--ac:#2dd4bf}
+:root{--bg:#202020;--pn:rgba(43,43,43,.97);--ln:#474747;--ln2:#3a3a3a;--tx:#f3f3f3;--mu:#a9a9a9;--ac:#009af2;--f2:#353535;--f3:#414141;--sel:rgba(0,154,242,.20);--ok:#35ac46;--bad:#fe583e;--warn:#edd317;--wbg:rgba(237,211,23,.12);--okbg:rgba(53,172,70,.14);--badbg:rgba(254,88,62,.14);--w10:#fc921f;--w30:#009af2;--sh:0 2px 8px rgba(0,0,0,.45);color-scheme:dark}
+:root[data-tema=claro]{--bg:#f8f8f8;--pn:rgba(255,255,255,.98);--ln:#d4d4d4;--ln2:#eaeaea;--tx:#151515;--mu:#6a6a6a;--ac:#007ac2;--f2:#f3f3f3;--f3:#e4e4e4;--sel:rgba(0,122,194,.12);--ok:#35ac46;--bad:#d83020;--warn:#c9a800;--wbg:#fffbe0;--okbg:#ebf6ed;--badbg:#fdeceb;--w10:#e8711a;--w30:#007ac2;--sh:0 2px 8px rgba(0,0,0,.16);color-scheme:light}
+
+
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px/1.45 "Avenir Next","Avenir","Helvetica Neue",Arial,sans-serif;overflow:hidden}
 #view{position:absolute;inset:0}
-.pn{position:absolute;background:var(--pn);border:1px solid var(--ln);border-radius:10px;backdrop-filter:blur(6px);z-index:5}
+.pn{position:absolute;background:var(--pn);border:1px solid var(--ln);border-radius:4px;box-shadow:var(--sh);z-index:5}
 header{position:absolute;top:10px;left:10px;right:10px;height:50px;display:flex;align-items:center;gap:14px;padding:0 14px}
 header h1{font-size:15px;margin:0;font-weight:650;letter-spacing:.2px}
 header .sub{color:var(--mu);font-size:12px}
@@ -21,12 +26,12 @@ header .sp{flex:1}
 #izq{top:70px;left:10px;width:350px;bottom:96px;display:flex;flex-direction:column}
 #der{top:70px;right:10px;width:280px;max-height:calc(100% - 176px);overflow:auto;padding:12px}
 .tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--ln)}
-.tabs button{flex:1;background:none;border:1px solid transparent;color:var(--mu);padding:7px 4px;border-radius:7px;cursor:pointer;font:inherit;font-weight:600}
-.tabs button.on{background:#16202c;border-color:var(--ln);color:var(--tx)}
+.tabs button{flex:1;background:none;border:1px solid transparent;color:var(--mu);padding:7px 4px;border-radius:3px;cursor:pointer;font:inherit;font-weight:600}
+.tabs button.on{background:none;border-color:transparent;color:var(--tx);box-shadow:inset 0 -2px 0 var(--ac);border-radius:0}
 .tabs small{opacity:.6;margin-left:4px}
 .cuerpo{overflow:auto;padding:12px;flex:1}
 .kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
-.kpi div{background:#121a24;border:1px solid var(--ln);border-radius:8px;padding:7px 8px}
+.kpi div{background:var(--f2);border:1px solid var(--ln);border-radius:3px;padding:7px 8px}
 .kpi b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
 .kpi span{color:var(--mu);font-size:10.5px}
 .anillo{display:flex;gap:14px;align-items:center}
@@ -34,28 +39,28 @@ header .sp{flex:1}
 .t{color:var(--mu);font-size:11px;font-weight:600;margin:14px 0 6px;display:flex;justify-content:space-between}
 .fila{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center;padding:4px 0}
 .sw{width:10px;height:10px;border-radius:3px}
-.bar{grid-column:2/4;height:4px;background:#1c2633;border-radius:3px;overflow:hidden;margin-top:-2px}
+.bar{grid-column:2/4;height:4px;background:var(--f3);border-radius:3px;overflow:hidden;margin-top:-2px}
 .bar i{display:block;height:100%}
 .num{font-variant-numeric:tabular-nums;color:var(--mu);white-space:nowrap}
-.capa{display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px solid #18212c;cursor:pointer}
+.capa{display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px solid var(--ln2);cursor:pointer}
 .capa input{accent-color:var(--ac)}
 .capa .num{margin-left:auto}
 .tarde{color:var(--bad)}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-td,th{padding:4px 5px;border-bottom:1px solid #18212c;text-align:right}
+td,th{padding:4px 5px;border-bottom:1px solid var(--ln2);text-align:right}
 td:first-child,th:first-child{text-align:left}
 th{color:var(--mu);font-weight:600;font-size:11px}
-tbody tr{cursor:pointer}tbody tr:hover{background:#16202c}tr.sel{background:#123236}
-.alerta{border-left:3px solid var(--w10);background:#1d1a10;padding:7px 9px;border-radius:6px;margin:8px 0;font-size:12px}
-.alerta.ok{border-color:var(--ok);background:#0f1d14}
-.sen{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:4px 0;border-bottom:1px solid #18212c}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--f2)}tr.sel{background:var(--sel)}
+.alerta{border-left:3px solid var(--w10);background:var(--wbg);padding:7px 9px;border-radius:3px;margin:8px 0;font-size:12px}
+.alerta.ok{border-color:var(--ok);background:var(--okbg)}
+.sen{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:4px 0;border-bottom:1px solid var(--ln2)}
 .sen b{font-variant-numeric:tabular-nums}
 .nota{color:var(--mu);font-size:10.5px;margin-top:8px}
 #tl{left:370px;right:300px;bottom:10px;height:76px;padding:10px 14px;display:flex;flex-direction:column;gap:6px}
 #tl .r{display:flex;align-items:center;gap:10px}
 #tl input[type=range]{flex:1;accent-color:var(--ac)}
 #fecha{font-weight:650;font-variant-numeric:tabular-nums;min-width:110px}
-button.b{background:#16202c;color:var(--tx);border:1px solid var(--ln);border-radius:7px;padding:6px 10px;cursor:pointer;font:inherit}
+button.b{background:var(--f2);color:var(--tx);border:1px solid var(--ln);border-radius:3px;padding:6px 10px;cursor:pointer;font:inherit}
 button.b:hover{border-color:var(--ac)}
 .ctl{display:grid;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:center;margin:6px 0}
 .ctl input{accent-color:var(--ac)}
@@ -317,8 +322,8 @@ const PORTAL = Q.get("portal") || "https://arcgis.esri.co/portal";
 if (URL_CAPA) esriConfig.portalUrl = PORTAL;
 
 const $ = (id) => document.getElementById(id);
-const COL = { Instalado:"#22c55e", Atrasado:"#ef4444", p10:"#f59e0b", p30:"#3b82f6", p31:"#cbd5e1" };
-const USO = { Comercio:"#f59e0b", Parqueadero:"#94a3b8", Amenidades:"#a78bfa", Oficinas:"#38bdf8", Vivienda:"#34d399", Cubierta:"#64748b" };
+const COL = { Instalado:"#35ac46", Atrasado:"#d83020", p10:"#fc921f", p30:"#007ac2", p31:"#cfcfcf" };
+const USO = { Comercio:"#fc921f", Parqueadero:"#9e9e9e", Amenidades:"#9e559c", Oficinas:"#149ece", Vivienda:"#a7c636", Cubierta:"#6e6e6e" };
 const UNI = { Comercio:"locales", Parqueadero:"cupos", Amenidades:"zona común", Oficinas:"oficinas", Vivienda:"aptos", Cubierta:"" };
 const fmtF = (t) => new Date(t).toLocaleDateString("es-CO", { day:"2-digit", month:"short", year:"numeric", timeZone:"UTC" });
 const fmtN = (v) => Math.round(v).toLocaleString("es-CO");
@@ -342,7 +347,7 @@ try {
   map.add(edif3d);
 } catch (e) { console.warn(e); }
 
-const view = new SceneView({
+const view = window.__view = new SceneView({
   container: "view", map,
   camera: { position: { longitude: DEFAULTS.origen[0] - 0.0024, latitude: DEFAULTS.origen[1] - 0.0027, z: 1485 + 230 }, heading: 38, tilt: 66 },
   environment: { lighting: { type: "sun", directShadowsEnabled: true }, atmosphereEnabled: true },
@@ -364,9 +369,9 @@ function renderer() {
     valueExpression:`var D=Date(${D}); var fr=$feature.fin_real; if(IsEmpty(fr) || fr>D) return 'Sin ejecutar';
       var r=$feature.costo_real/$feature.costo_plan; if(r<=1) return 'En presupuesto'; if(r<=1.05) return 'Sobrecosto hasta 5 %'; return 'Sobrecosto mayor a 5 %';`,
     uniqueValueInfos:[
-      { value:"En presupuesto", label:"En o bajo presupuesto", symbol:sim("#22c55e") },
-      { value:"Sobrecosto hasta 5 %", label:"Sobrecosto ≤ 5 %", symbol:sim("#f59e0b") },
-      { value:"Sobrecosto mayor a 5 %", label:"Sobrecosto > 5 %", symbol:sim("#ef4444") }] };
+      { value:"En presupuesto", label:"En o bajo presupuesto", symbol:sim("#35ac46") },
+      { value:"Sobrecosto hasta 5 %", label:"Sobrecosto ≤ 5 %", symbol:sim("#fc921f") },
+      { value:"Sobrecosto mayor a 5 %", label:"Sobrecosto > 5 %", symbol:sim("#d83020") }] };
   return { type:"unique-value", visualVariables:vv, defaultSymbol:fantasma, valueExpressionTitle:"Estado",
     valueExpression:`var D=Date(${D}); var fr=$feature.fin_real; var fp=$feature.fin_plan;
       if(!IsEmpty(fr) && fr<=D) return 'Instalado'; if(fp<=D) return 'Atrasado';
@@ -456,10 +461,10 @@ function estado() {
 
 function anillo(p, txt) {
   const R = 34, L = 2 * Math.PI * R;
-  return `<svg width="86" height="86" viewBox="0 0 86 86"><circle cx="43" cy="43" r="${R}" fill="none" stroke="#1c2633" stroke-width="8"/>
+  return `<svg width="86" height="86" viewBox="0 0 86 86"><circle cx="43" cy="43" r="${R}" fill="none" style="stroke:var(--f3)" stroke-width="8"/>
   <circle cx="43" cy="43" r="${R}" fill="none" stroke="var(--ac)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${L * p / 100} ${L}" transform="rotate(-90 43 43)"/>
-  <text x="43" y="44" text-anchor="middle" fill="#e6edf3" font-size="17" font-weight="700">${Math.round(p)}%</text>
-  <text x="43" y="58" text-anchor="middle" fill="#8b98a9" font-size="8">${txt}</text></svg>`;
+  <text x="43" y="44" text-anchor="middle" style="fill:var(--tx)" font-size="17" font-weight="700">${Math.round(p)}%</text>
+  <text x="43" y="58" text-anchor="middle" style="fill:var(--mu)" font-size="8">${txt}</text></svg>`;
 }
 const fila = (color, nombre, v, total) => `<div class="fila"><span class="sw" style="background:${color}"></span><span>${nombre}</span>
   <span class="num">${fmtN(v)} · ${pct(v, total).toFixed(1)}%</span><div class="bar"><i style="width:${pct(v, total)}%;background:${color}"></i></div></div>`;
@@ -488,7 +493,7 @@ function panel5d(s) {
   <table><thead><tr><th>Componente</th><th>Presup.</th><th>Ejecutado</th><th>Real</th></tr></thead><tbody>
   ${COMPONENTES.map((c) => { const f = s.fin[c] || { plan:0, ev:0, ac:0 }; return `<tr><td>${esc(c)}</td><td>${fmtCOP(f.plan)}</td><td>${pct(f.ev, f.plan).toFixed(0)}%</td><td class="${f.ac > f.ev * 1.05 ? "tarde" : ""}">${fmtCOP(f.ac)}</td></tr>`; }).join("")}
   </tbody></table>
-  <div class="t">Leyenda</div>${[["#22c55e", "En o bajo presupuesto"], ["#f59e0b", "Sobrecosto ≤ 5 %"], ["#ef4444", "Sobrecosto > 5 %"], ["rgba(226,232,240,.25)", "Sin ejecutar a la fecha"]]
+  <div class="t">Leyenda</div>${[["#35ac46", "En o bajo presupuesto"], ["#fc921f", "Sobrecosto ≤ 5 %"], ["#d83020", "Sobrecosto > 5 %"], ["rgba(226,232,240,.25)", "Sin ejecutar a la fecha"]]
     .map(([c, n]) => `<div class="fila"><span class="sw" style="background:${c}"></span><span>${n}</span><span></span></div>`).join("")}`;
 }
 
@@ -522,7 +527,7 @@ function pintarVol() {
   for (const g of lVol.graphics.toArray()) {
     const o = porP[g.attributes.piso], pres = presPiso(o.a, horaOc), dens = pres / Math.max(1, o.a.area_m2);
     let c = USO[o.a.uso] || "#888", al = 0.62;
-    if (colorOc === "pres") { const cortes = [0.005, 0.02, 0.05, 0.1, 0.2], pal = ["#1e293b", "#164e63", "#0e7490", "#06b6d4", "#facc15", "#f97316"]; let i = 0; while (i < 5 && dens >= cortes[i]) i++; c = pal[i]; al = i ? 0.8 : 0.35; }
+    if (colorOc === "pres") { const cortes = [0.005, 0.02, 0.05, 0.1, 0.2], pal = ["#3a3a3a", "#174b68", "#1f6f99", "#2b8fc6", "#ffde3e", "#e8711a"]; let i = 0; while (i < 5 && dens >= cortes[i]) i++; c = pal[i]; al = i ? 0.8 : 0.35; }
     const rgbc = [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16), al];
     g.visible = o.a.piso <= hastaPiso;
     g.symbol = { type: "polygon-3d", symbolLayers: [{ type: "extrude", size: Math.max(0.5, o.alt - 0.35), material: { color: rgbc }, edges: { type: "solid", color: [255, 255, 255, 0.45], size: 0.6 } }] };
@@ -734,5 +739,195 @@ function sensores() {
 })();
 }
 </script>
-<style>.tgl{display:flex;gap:4px;margin-left:8px}.tgl button{background:#16202c;color:#e6edf3;border:1px solid #263040;border-radius:7px;padding:5px 9px;font:inherit;font-size:12px;cursor:pointer}.tgl button:hover{border-color:#2dd4bf}.tgl button.off{opacity:.45;text-decoration:line-through}body.sin-izq #izq,body.sin-der #der,body.sin-tl #tl{display:none!important}body.sin-izq #tl{left:10px!important}body.sin-der #tl{right:10px!important}</style><script>{const H=document.querySelector('header'),d=document.createElement('div');d.className='tgl';const P=[['izq','Panel','Panel izquierdo (tecla 1)'],['der',document.getElementById('ficha')?'Ficha':'Sitio','Panel derecho (tecla 2)'],['tl','Tiempo','Barra de tiempo (tecla 3)']];let st={};try{st=JSON.parse(localStorage.getItem('paneles')||'{}')}catch(e){}d.innerHTML=P.map(([k,n,t])=>'<button data-k="'+k+'" title="Mostrar u ocultar: '+t+'">'+n+'</button>').join('')+'<button data-k="all" title="Ocultar o mostrar todos (tecla H)">⛶</button>';H.append(d);const ap=()=>{for(const [k] of P){document.body.classList.toggle('sin-'+k,!!st[k]);d.querySelector('[data-k='+k+']').classList.toggle('off',!!st[k])}try{localStorage.setItem('paneles',JSON.stringify(st))}catch(e){}};d.onclick=(e)=>{const k=e.target.dataset.k;if(!k)return;if(k==='all'){const v=P.some(([x])=>!st[x]);for(const [x] of P)st[x]=v}else st[k]=!st[k];ap()};addEventListener('keydown',(e)=>{if(e.target.matches('input,select,textarea'))return;const m={'1':'izq','2':'der','3':'tl'}[e.key];if(m){st[m]=!st[m];ap()}if(e.key==='h'||e.key==='H')d.querySelector('[data-k=all]').click()});ap()}</script></body>
+<style>.tgl{display:flex;gap:4px;margin-left:8px}.tgl button{background:var(--f2);color:var(--tx);border:1px solid var(--ln);border-radius:3px;padding:5px 9px;font:inherit;font-size:12px;cursor:pointer}.tgl button:hover{border-color:var(--ac)}.tgl button.off{opacity:.45;text-decoration:line-through}body.sin-izq #izq,body.sin-der #der,body.sin-tl #tl{display:none!important}body.sin-izq #tl{left:10px!important}body.sin-der #tl{right:10px!important}</style><script>{const H=document.querySelector('header'),d=document.createElement('div');d.className='tgl';const P=[['izq','Panel','Panel izquierdo (tecla 1)'],['der',document.getElementById('ficha')?'Ficha':'Sitio','Panel derecho (tecla 2)'],['tl','Tiempo','Barra de tiempo (tecla 3)']];let st={};try{st=JSON.parse(localStorage.getItem('paneles')||'{}')}catch(e){}d.innerHTML=P.map(([k,n,t])=>'<button data-k="'+k+'" title="Mostrar u ocultar: '+t+'">'+n+'</button>').join('')+'<button data-k="all" title="Ocultar o mostrar todos (tecla H)">⛶</button>';H.append(d);const ap=()=>{for(const [k] of P){document.body.classList.toggle('sin-'+k,!!st[k]);d.querySelector('[data-k='+k+']').classList.toggle('off',!!st[k])}try{localStorage.setItem('paneles',JSON.stringify(st))}catch(e){}};d.onclick=(e)=>{const k=e.target.dataset.k;if(!k)return;if(k==='all'){const v=P.some(([x])=>!st[x]);for(const [x] of P)st[x]=v}else st[k]=!st[k];ap()};addEventListener('keydown',(e)=>{if(e.target.matches('input,select,textarea'))return;const m={'1':'izq','2':'der','3':'tl'}[e.key];if(m){st[m]=!st[m];ap()}if(e.key==='h'||e.key==='H')d.querySelector('[data-k=all]').click()});ap()}</script><style>
+.herr{display:flex;gap:4px;margin-left:6px}
+.herr button{background:var(--f2);color:var(--tx);border:1px solid var(--ln);border-radius:3px;padding:5px 9px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.herr button:hover,.herr button.on{border-color:var(--ac);color:var(--ac)}
+#pop{top:70px;right:10px;width:340px;max-height:calc(100% - 90px);overflow:auto;padding:12px;z-index:9;display:none}
+#pop.ver{display:block}
+#pop h4{margin:0 0 8px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+#pop h4 button{background:none;border:0;color:var(--mu);font-size:16px;cursor:pointer}
+#pop .t2{color:var(--mu);font-size:11px;font-weight:600;margin:12px 0 6px}
+.bmg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.bmg button{background:var(--f2);border:1px solid var(--ln);border-radius:3px;padding:3px;cursor:pointer;color:var(--tx);font:inherit;font-size:10.5px;text-align:left}
+.bmg button.on{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.bmg img{display:block;width:100%;height:58px;object-fit:cover;background:var(--f3);border-radius:2px;margin-bottom:3px}
+#pop input[type=text]{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:3px;padding:6px 8px;font:inherit;font-size:12px}
+#pop input[type=text]:focus{outline:2px solid var(--ac);outline-offset:-1px}
+.fila2{display:flex;gap:6px;margin-top:6px}
+.btn{background:var(--ac);color:#fff;border:1px solid var(--ac);border-radius:3px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.btn.sec{background:var(--f2);color:var(--tx);border-color:var(--ln)}
+.btn:disabled{opacity:.5;cursor:wait}
+.msg{font-size:11.5px;margin-top:6px;color:var(--mu)}.msg.err{color:var(--bad)}
+.capx{border:1px solid var(--ln2);border-radius:3px;padding:6px 8px;margin-top:6px}
+.capx .r1{display:flex;align-items:center;gap:6px}
+.capx .r1 b{flex:1;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.capx .r1 button{background:none;border:0;color:var(--mu);cursor:pointer;font-size:13px;padding:0 3px}
+.capx .r1 button:hover{color:var(--ac)}
+.capx small{color:var(--mu);font-size:10.5px}
+.capx input[type=range]{width:100%;accent-color:var(--ac)}
+.res{max-height:200px;overflow:auto;margin-top:6px}
+.res div{padding:5px 4px;border-bottom:1px solid var(--ln2);cursor:pointer;font-size:12px}
+.res div:hover{background:var(--sel)}
+.res small{display:block;color:var(--mu);font-size:10.5px}
+</style>
+<aside id="pop" class="pn" aria-live="polite"></aside>
+<script type="module">
+import Basemap from "@arcgis/core/Basemap.js";
+import TileLayer from "@arcgis/core/layers/TileLayer.js";
+import VectorTileLayer from "@arcgis/core/layers/VectorTileLayer.js";
+import OpenStreetMapLayer from "@arcgis/core/layers/OpenStreetMapLayer.js";
+import Layer from "@arcgis/core/layers/Layer.js";
+import Portal from "@arcgis/core/portal/Portal.js";
+{
+const AGS = "https://services.arcgisonline.com/ArcGIS/rest/services/";
+const PORTAL = new URLSearchParams(location.search).get("portal") || "https://arcgis.esri.co/portal";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const BASES = [
+  { id: "img", n: "Imágenes", b: ["World_Imagery"] },
+  { id: "imgl", n: "Imágenes con etiquetas", b: ["World_Imagery"], r: ["Reference/World_Boundaries_and_Places"] },
+  { id: "topo", n: "Topográfico", b: ["World_Topo_Map"] },
+  { id: "calles", n: "Calles", b: ["World_Street_Map"] },
+  { id: "gris", n: "Gris claro", b: ["Canvas/World_Light_Gray_Base"], r: ["Canvas/World_Light_Gray_Reference"] },
+  { id: "osc", n: "Gris oscuro", b: ["Canvas/World_Dark_Gray_Base"], r: ["Canvas/World_Dark_Gray_Reference"] },
+  { id: "natgeo", n: "National Geographic", b: ["NatGeo_World_Map"] },
+  { id: "terr", n: "Relieve sombreado", b: ["World_Hillshade"] },
+  { id: "osm", n: "OpenStreetMap", osm: true, th: "https://tile.openstreetmap.org/5/9/15.png" },
+];
+const mk = (def) => def.osm ? new Basemap({ baseLayers: [new OpenStreetMapLayer()], title: def.n, id: def.id })
+  : new Basemap({ title: def.n, id: def.id, baseLayers: def.b.map((u) => new TileLayer({ url: AGS + u + "/MapServer" })),
+      referenceLayers: (def.r || []).map((u) => new TileLayer({ url: AGS + u + "/MapServer" })) });
+const thumb = (def) => def.th || (AGS + def.b[0] + "/MapServer/info/thumbnail");
+
+let view, actual = "img", portalBases = [], extra = [];
+const pop = document.getElementById("pop");
+const H = document.querySelector("header");
+const herr = document.createElement("div"); herr.className = "herr";
+herr.innerHTML = '<button data-a="bm" title="Elegir mapa base">🗺 Mapa base</button><button data-a="capa" title="Agregar capas de servicios ArcGIS">＋ Capas</button><button data-a="tema" title="Cambiar a vista clara u oscura"></button>';
+H.append(herr);
+const bTema = herr.querySelector("[data-a=tema]");
+const pintaTema = () => { const c = document.documentElement.dataset.tema === "claro"; bTema.textContent = c ? "☾ Oscuro" : "☀ Claro"; };
+pintaTema();
+bTema.onclick = () => {
+  const t = document.documentElement.dataset.tema === "claro" ? "oscuro" : "claro";
+  document.documentElement.dataset.tema = t;
+  document.getElementById("esriTema").href = "https://js.arcgis.com/5.1/esri/themes/" + (t === "claro" ? "light" : "dark") + "/main.css";
+  try { localStorage.setItem("tema", t); } catch (e) {}
+  pintaTema();
+  dispatchEvent(new CustomEvent("tema", { detail: t }));
+};
+let abierto = null;
+herr.onclick = (e) => {
+  const a = e.target.closest("button")?.dataset.a; if (!a || a === "tema") return;
+  if (abierto === a) { cerrar(); return; }
+  abierto = a; herr.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.a === a));
+  pop.classList.add("ver"); a === "bm" ? pintaBM() : pintaCapas();
+};
+function cerrar() { abierto = null; pop.classList.remove("ver"); herr.querySelectorAll("button").forEach((b) => b.classList.remove("on")); }
+addEventListener("keydown", (e) => { if (e.key === "Escape" && abierto) cerrar(); });
+
+// ---------- Mapas base ----------
+function pintaBM() {
+  pop.innerHTML = `<h4>Mapa base <button title="Cerrar" data-x>✕</button></h4>
+  <div class="bmg">${BASES.map((d) => `<button data-b="${d.id}" class="${actual === d.id ? "on" : ""}"><img loading="lazy" alt="" src="${thumb(d)}">${esc(d.n)}</button>`).join("")}</div>
+  <div class="t2">Galería de mapas base de la organización</div>
+  ${portalBases.length ? `<div class="bmg">${portalBases.map((b, i) => `<button data-p="${i}" class="${actual === "p" + i ? "on" : ""}"><img loading="lazy" alt="" src="${esc(b.thumbnailUrl || "")}">${esc(b.title)}</button>`).join("")}</div>`
+    : `<button class="btn sec" id="cargaGal">Cargar galería del portal</button><div class="msg" id="msgGal">${esc(PORTAL.replace("https://", ""))} · puede pedir inicio de sesión</div>`}
+  <div class="t2">Desde un servicio (URL o ID de ítem)</div>
+  <input type="text" id="bmUrl" placeholder="…/MapServer, …/VectorTileServer o ID de ítem">
+  <div class="fila2"><button class="btn" id="bmAdd">Usar como mapa base</button></div><div class="msg" id="bmMsg"></div>`;
+  pop.querySelector("[data-x]").onclick = cerrar;
+  pop.querySelectorAll("[data-b]").forEach((b) => b.onclick = () => { const d = BASES.find((x) => x.id === b.dataset.b); usar(mk(d), d.id); });
+  pop.querySelectorAll("[data-p]").forEach((b) => b.onclick = () => usar(portalBases[+b.dataset.p].clone(), "p" + b.dataset.p));
+  const g = pop.querySelector("#cargaGal");
+  if (g) g.onclick = async () => {
+    g.disabled = true; const m = pop.querySelector("#msgGal"); m.textContent = "Consultando la galería…"; m.className = "msg";
+    try {
+      const p = new Portal({ url: PORTAL }); await p.load();
+      portalBases = await p.fetchBasemaps();
+      if (!portalBases.length) throw new Error("La organización no tiene galería de mapas base configurada");
+      pintaBM();
+    } catch (e) { g.disabled = false; m.textContent = "No se pudo cargar: " + (e.message || e); m.className = "msg err"; }
+  };
+  pop.querySelector("#bmAdd").onclick = async () => {
+    const v = pop.querySelector("#bmUrl").value.trim(), m = pop.querySelector("#bmMsg"); if (!v) return;
+    m.className = "msg"; m.textContent = "Cargando…";
+    try {
+      let lyr;
+      if (/^[0-9a-f]{32}$/i.test(v)) lyr = await Layer.fromPortalItem({ portalItem: { id: v, portal: { url: PORTAL } } });
+      else if (/VectorTileServer/i.test(v)) lyr = new VectorTileLayer({ url: v });
+      else lyr = new TileLayer({ url: v });
+      await lyr.load();
+      usar(new Basemap({ baseLayers: [lyr], title: lyr.title || "Personalizado" }), "url");
+      m.textContent = "Mapa base aplicado: " + (lyr.title || v);
+    } catch (e) { m.className = "msg err"; m.textContent = "No se pudo usar como mapa base: " + (e.message || e); }
+  };
+}
+function usar(bm, id) { view.map.basemap = bm; actual = id; if (abierto === "bm") pintaBM(); }
+
+// ---------- Capas de servicios ----------
+const TIPOS = { feature: "Entidades", scene: "Escena 3D", "map-image": "Mapa (MapServer)", tile: "Teselas", "vector-tile": "Teselas vectoriales",
+  imagery: "Imágenes", "imagery-tile": "Teselas de imágenes", "building-scene": "BIM / edificio", "integrated-mesh": "Malla 3D", "point-cloud": "Nube de puntos",
+  "elevation": "Elevación", group: "Grupo", wms: "WMS", wmts: "WMTS", geojson: "GeoJSON", csv: "CSV", kml: "KML", "voxel": "Vóxel" };
+function pintaCapas() {
+  pop.innerHTML = `<h4>Agregar capas <button title="Cerrar" data-x>✕</button></h4>
+  <div class="t2" style="margin-top:0">URL de servicio ArcGIS o ID de ítem</div>
+  <input type="text" id="lyUrl" placeholder="https://…/FeatureServer/0, …/MapServer, …/SceneServer">
+  <div class="fila2"><button class="btn" id="lyAdd">Agregar</button><button class="btn sec" id="lyEj">Ejemplo</button></div>
+  <div class="msg" id="lyMsg">Acepta FeatureServer, MapServer, ImageServer, SceneServer, VectorTileServer o un ID de ítem de ${esc(PORTAL.replace("https://", ""))}.</div>
+  <div class="t2">Buscar en el portal</div>
+  <div class="fila2" style="margin-top:0"><input type="text" id="lyQ" placeholder="Palabra clave (ej. Cali, predios, sismo)"><button class="btn sec" id="lyBus">Buscar</button></div>
+  <div class="res" id="lyRes"></div>
+  <div class="t2">Capas agregadas (${extra.length})</div>
+  <div id="lyLista">${extra.length ? "" : '<div class="msg">Aún no has agregado capas.</div>'}</div>`;
+  pop.querySelector("[data-x]").onclick = cerrar;
+  const inp = pop.querySelector("#lyUrl"), msg = pop.querySelector("#lyMsg");
+  pop.querySelector("#lyEj").onclick = () => { inp.value = "https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/World_Cities/FeatureServer/0"; };
+  const agregar = async (src, boton) => {
+    msg.className = "msg"; msg.textContent = "Cargando capa…"; if (boton) boton.disabled = true;
+    try {
+      const lyr = /^[0-9a-f]{32}$/i.test(src)
+        ? await Layer.fromPortalItem({ portalItem: { id: src, portal: { url: PORTAL } } })
+        : await Layer.fromArcGISServerUrl({ url: src });
+      await lyr.load();
+      if (lyr.type === "elevation") view.map.ground.layers.add(lyr); else view.map.add(lyr);
+      extra.push(lyr);
+      lyr.when(() => { if (lyr.fullExtent) view.goTo(lyr.fullExtent).catch(() => {}); });
+      pintaCapas();
+      pop.querySelector("#lyMsg").textContent = "Agregada: " + (lyr.title || src);
+    } catch (e) { msg.className = "msg err"; msg.textContent = "No se pudo agregar: " + (e.message || e); if (boton) boton.disabled = false; }
+  };
+  pop.querySelector("#lyAdd").onclick = (e) => { const v = inp.value.trim(); if (v) agregar(v, e.target); };
+  inp.onkeydown = (e) => { if (e.key === "Enter") pop.querySelector("#lyAdd").click(); };
+  const bus = async () => {
+    const q = pop.querySelector("#lyQ").value.trim(), r = pop.querySelector("#lyRes");
+    r.innerHTML = '<div class="msg">Buscando…</div>';
+    try {
+      const p = new Portal({ url: PORTAL }); await p.load();
+      const tipos = '(type:"Feature Service" OR type:"Scene Service" OR type:"Map Service" OR type:"Image Service" OR type:"Vector Tile Service")';
+      const res = await p.queryItems({ query: (q ? q + " AND " : "") + tipos, num: 25, sortField: "modified", sortOrder: "desc" });
+      r.innerHTML = res.results.length ? res.results.map((it) => `<div data-id="${esc(it.id)}">${esc(it.title)}<small>${esc(it.type)} · ${esc(it.owner)}</small></div>`).join("") : '<div class="msg">Sin resultados.</div>';
+      r.querySelectorAll("[data-id]").forEach((d) => d.onclick = () => agregar(d.dataset.id));
+    } catch (e) { r.innerHTML = `<div class="msg err">No se pudo buscar: ${esc(e.message || e)}</div>`; }
+  };
+  pop.querySelector("#lyBus").onclick = bus;
+  pop.querySelector("#lyQ").onkeydown = (e) => { if (e.key === "Enter") bus(); };
+  const lista = pop.querySelector("#lyLista");
+  extra.forEach((l, i) => {
+    const d = document.createElement("div"); d.className = "capx";
+    d.innerHTML = `<div class="r1"><input type="checkbox" ${l.visible ? "checked" : ""} title="Mostrar u ocultar"><b title="${esc(l.title)}">${esc(l.title || "Capa")}</b>
+      <button data-z title="Acercar a la capa">⤢</button><button data-q title="Quitar capa">✕</button></div>
+      <small>${esc(TIPOS[l.type] || l.type)}</small><input type="range" min="0" max="1" step="0.05" value="${l.opacity}" title="Transparencia">`;
+    d.querySelector("input[type=checkbox]").onchange = (e) => { l.visible = e.target.checked; };
+    d.querySelector("input[type=range]").oninput = (e) => { l.opacity = +e.target.value; };
+    d.querySelector("[data-z]").onclick = () => { if (l.fullExtent) view.goTo(l.fullExtent).catch(() => {}); };
+    d.querySelector("[data-q]").onclick = () => { (l.type === "elevation" ? view.map.ground.layers : view.map.layers).remove(l); extra.splice(i, 1); pintaCapas(); };
+    lista.append(d);
+  });
+}
+
+const espera = setInterval(() => { if (window.__view) { clearInterval(espera); view = window.__view; } }, 200);
+}
+</script>
+</body>
 </html>
