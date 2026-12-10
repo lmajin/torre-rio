@@ -61,7 +61,7 @@ input[type=range]{accent-color:var(--ac)}
 .kv b{font-variant-numeric:tabular-nums;text-align:right}
 .ley{display:flex;flex-wrap:wrap;gap:6px 12px;margin:6px 0;font-size:11.5px}
 .ley span{display:flex;align-items:center;gap:5px}
-#carga{position:absolute;inset:0;display:grid;place-items:center;z-index:4;background:var(--bg);color:var(--mu)}
+#carga{position:absolute;inset:0;display:grid;place-items:center;z-index:1;background:var(--bg);color:var(--mu)}
 @media(max-width:1150px){#der{display:none}#tl{right:10px}}
 @media(max-width:780px){#izq{width:auto;right:10px;bottom:auto;max-height:45%}#tl{left:10px}}
 </style>
@@ -74,6 +74,7 @@ input[type=range]{accent-color:var(--ac)}
   <div><h1>Edificio Mirador del Sur · Cali</h1>
   <div class="sub">23 pisos · uso mixto · ocupación, población y respuesta sísmica · datos simulados</div></div>
   <div class="sp"></div>
+  <span class="chip" id="chipFuente">—</span>
   <span class="chip on" id="chipPres">—</span>
   <span class="chip" id="chipTot">—</span>
 </header>
@@ -104,7 +105,9 @@ input[type=range]{accent-color:var(--ac)}
 // Generador del edificio "Mirador del Sur" (Cali) — 23 pisos, ocupación y evacuación.
 // TODOS LOS DATOS SON SIMULADOS para ejercicios de demostración. No son oficiales.
 
-const ORIGEN = [-76.530743, 3.408544];
+const ORIGEN = [-76.530797, 3.408428];
+// Rotación del edificio para alinearlo con la malla vial (Calle 13C / Calle 14 ≈ 17° al este del norte)
+const ROT = 17;
 const GRUPOS = [
   ["p_bebes", "Bebés (0–2)"], ["p_ninos", "Niños (3–11)"], ["p_adoles", "Adolescentes (12–17)"],
   ["p_adultos", "Adultos (18–59)"], ["p_mayores", "Adultos mayores (60+)"]
@@ -279,20 +282,20 @@ function generarCali(semilla = 23) {
     pts.push([xs - 1, -1.2, 0.8]);
     rutas.push({ paths: [pts], attributes: { cod: "R-" + esc, piso: 0, tipo: "Vertical", destino: esc === "E1" ? "S1 Oeste" : "S2 Este", nombre: `Escalera ${esc} (descenso)` } });
   }
-  rutas.push({ paths: [[[-19, 0, 0.8], [-27, 0, 0.8], [-31, 0, 0.5], [-31, 25, 0.5], [92, 25, 0.5]]], attributes: { cod: "R-EXT-1", piso: 1, tipo: "Exterior", destino: "Vía oriental", nombre: "Salida Oeste → franja norte → vía" } });
-  rutas.push({ paths: [[[19, 0, 0.8], [27, 0, 0.8], [31, 0, 0.5], [31, 25, 0.5], [92, 25, 0.5]]], attributes: { cod: "R-EXT-2", piso: 1, tipo: "Exterior", destino: "Vía oriental", nombre: "Salida Este → franja norte → vía" } });
+  rutas.push({ paths: [[[-19, 0, 0.8], [-27, 0, 0.8], [-31, 0, 0.5], [-31, 25, 0.5], [72, 25, 0.5]]], attributes: { cod: "R-EXT-1", piso: 1, tipo: "Exterior", destino: "Vía oriental", nombre: "Salida Oeste → franja norte → vía" } });
+  rutas.push({ paths: [[[19, 0, 0.8], [27, 0, 0.8], [31, 0, 0.5], [31, 25, 0.5], [72, 25, 0.5]]], attributes: { cod: "R-EXT-2", piso: 1, tipo: "Exterior", destino: "Vía oriental", nombre: "Salida Este → franja norte → vía" } });
   rutas.push({ paths: [[[0, 20, 0.8], [0, 25, 0.5]]], attributes: { cod: "R-EXT-3", piso: 1, tipo: "Exterior", destino: "Franja norte", nombre: "Salida principal Norte" } });
-  rutas.push({ paths: [[[92, 25, 0.5], [97, 30, 0.5], [128, 205, 0.5], [62, 212, 0.5], [30, 213, 0.5]]], attributes: { cod: "R-EXT-PE1", piso: 1, tipo: "Exterior", destino: "PE-1", nombre: "Vía oriental → Punto de encuentro PE-1 (cancha)" } });
+  rutas.push({ paths: [[[72, 25, 0.5], [75, 30, 0.5], [75, 205, 0.5], [-5, 205, 0.5], [-35, 229, 0.5]]], attributes: { cod: "R-EXT-PE1", piso: 1, tipo: "Exterior", destino: "PE-1", nombre: "Calle 14 → Punto de encuentro PE-1 (cancha)" } });
 
   // ---------- Puntos ----------
   const pt = (x, y, z, o) => puntos.push({ x, y, z, attributes: { cod: "", piso: 0, tipo: "", nombre: "", capacidad: 0, ...o } });
   pt(-27, 0, 1, { cod: "S1", piso: 1, tipo: "Salida", nombre: "Salida Oeste (descarga Escalera E1)" });
   pt(27, 0, 1, { cod: "S2", piso: 1, tipo: "Salida", nombre: "Salida Este (descarga Escalera E2)" });
   pt(0, 20, 1, { cod: "S3", piso: 1, tipo: "Salida", nombre: "Salida principal Norte (lobby)" });
-  pt(28, 213, 1, { cod: "PE-1", piso: 0, tipo: "Punto de encuentro", nombre: "Punto de encuentro PE-1 · cancha", capacidad: 6200 });
-  pt(100, -8, 0.5, { cod: "H1", piso: 0, tipo: "Hidrante", nombre: "Hidrante H1 (vía oriental)" });
-  pt(112, 80, 0.5, { cod: "H2", piso: 0, tipo: "Hidrante", nombre: "Hidrante H2 (vía oriental)" });
-  pt(94, 0, 0.5, { cod: "B1", piso: 0, tipo: "Acceso bomberos", nombre: "Acceso de vehículos de emergencia" });
+  pt(-35, 229, 1, { cod: "PE-1", piso: 0, tipo: "Punto de encuentro", nombre: "Punto de encuentro PE-1 · cancha", capacidad: 5400 });
+  pt(78, -10, 0.5, { cod: "H1", piso: 0, tipo: "Hidrante", nombre: "Hidrante H1 (Calle 14)" });
+  pt(78, 45, 0.5, { cod: "H2", piso: 0, tipo: "Hidrante", nombre: "Hidrante H2 (Calle 14)" });
+  pt(76, 0, 0.5, { cod: "B1", piso: 0, tipo: "Acceso bomberos", nombre: "Acceso de vehículos de emergencia" });
   pt(-4, 6, 1, { cod: "DEA", piso: 1, tipo: "Botiquín / DEA", nombre: "Botiquín y desfibrilador (lobby)" });
   pt(0, -4, alto + 0.5, { cod: "ZR", piso: 24, tipo: "Zona de rescate", nombre: "Zona de rescate en cubierta" });
   for (const L of N) {
@@ -305,20 +308,21 @@ function generarCali(semilla = 23) {
 
   // ---------- Zonas (al nivel del suelo) ----------
   const zn = (rings, o) => zonas.push({ rings, attributes: { cod: "", tipo: "", nombre: "", area_m2: +area(rings[0]).toFixed(0), capacidad: 0, ...o } });
-  zn(rect(-57, -35, 62, 35), { cod: "LOTE", tipo: "Lote", nombre: "Lote del proyecto" });
+  zn(rect(-66, -42, 68, 48), { cod: "LOTE", tipo: "Lote", nombre: "Lote del proyecto" });
   zn([rect(-43, -34, 43, 34)[0], [[-27, -20], [27, -20], [27, 20], [-27, 20], [-27, -20]]], { cod: "AIS", tipo: "Zona de aislamiento", nombre: "Franja de caída de vidrios y elementos (≈0,3 × altura de torre)" });
-  zn(rect(-4, 166, 62, 260), { cod: "PE-1", tipo: "Punto de encuentro", nombre: "Punto de encuentro PE-1 · cancha", capacidad: 6200 });
-  zn(rect(84, -25, 100, 25), { cod: "MAN", tipo: "Zona de maniobra", nombre: "Zona de maniobra de vehículos de emergencia" });
-  zn(rect(27, -4, 84, 4), { cod: "ACV", tipo: "Acceso vehicular", nombre: "Acceso vehicular a rampa y emergencias" });
-  zn(rect(-33, 22, 92, 28), { cod: "COR", tipo: "Corredor peatonal", nombre: "Corredor de evacuación peatonal (franja norte)" });
+  zn(rect(-65, 185, -5, 275), { cod: "PE-1", tipo: "Punto de encuentro", nombre: "Punto de encuentro PE-1 · cancha", capacidad: 5400 });
+  zn(rect(72, -25, 84, 25), { cod: "MAN", tipo: "Zona de maniobra", nombre: "Zona de maniobra de vehículos de emergencia" });
+  zn(rect(27, -4, 72, 4), { cod: "ACV", tipo: "Acceso vehicular", nombre: "Acceso vehicular a rampa y emergencias" });
+  zn(rect(-33, 22, 72, 28), { cod: "COR", tipo: "Corredor peatonal", nombre: "Corredor de evacuación peatonal (franja norte hacia Calle 14)" });
 
   return { espacios: esp, rutas, puntos, zonas, niveles: N, alto };
 }
 
 // Conversión metros locales → lon/lat
 function aLonLat(x, y) {
-  const [lon0, lat0] = ORIGEN;
-  return [+(lon0 + x / (111320 * Math.cos((lat0 * Math.PI) / 180))).toFixed(8), +(lat0 + y / 111320).toFixed(8)];
+  const [lon0, lat0] = ORIGEN, t = (ROT * Math.PI) / 180;
+  const xw = x * Math.cos(t) + y * Math.sin(t), yw = -x * Math.sin(t) + y * Math.cos(t);
+  return [+(lon0 + xw / (111320 * Math.cos((lat0 * Math.PI) / 180))).toFixed(8), +(lat0 + yw / 111320).toFixed(8)];
 }
 
 
@@ -334,6 +338,8 @@ import Polygon from "@arcgis/core/geometry/Polygon.js";
 import Polyline from "@arcgis/core/geometry/Polyline.js";
 import Point from "@arcgis/core/geometry/Point.js";
 import Camera from "@arcgis/core/Camera.js";
+import esriConfig from "@arcgis/core/config.js";
+import FeatureLayer from "@arcgis/core/layers/FeatureLayer.js";
 
 {
 const $ = (id) => document.getElementById(id);
@@ -343,9 +349,46 @@ const pct = (a, b) => (b ? (100 * a) / b : 0);
 const rgb = (hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 
 // ---------- Datos ----------
-const G = generarCali();
+// Fuente de datos: capas publicadas en ArcGIS Enterprise (por defecto) o generador local (?fuente=local)
+const Q = new URLSearchParams(location.search);
+const PORTAL = Q.get("portal") || "https://arcgis.esri.co/portal";
+const SERV = Q.get("servicios") || "https://arcgis.esri.co/server/rest/services/Hosted/";
+let FUENTE = "local";
+async function cargarDatos() {
+  if (Q.get("fuente") !== "local") {
+    try {
+      $("carga").textContent = "Conectando con ArcGIS Enterprise…";
+      esriConfig.portalUrl = PORTAL;
+      const q = async (n) => {
+        const l = new FeatureLayer({ url: SERV + "mirador_sur_" + n + "_shp/FeatureServer/0" });
+        await l.load();
+        const r = await l.queryFeatures({ where: "1=1", outFields: ["*"], returnGeometry: true, returnZ: true, outSpatialReference: { wkid: 4326 }, num: 5000 });
+        return r.features;
+      };
+      const [fe, fr, fp, fz] = await Promise.all(["espacios", "rutas", "puntos", "zonas"].map(q));
+      if (!fe.length) throw new Error("La capa de espacios no tiene registros");
+      FUENTE = "portal";
+      return {
+        espacios: fe.map((f) => ({ ll: f.geometry.rings, attributes: f.attributes })),
+        rutas: fr.map((f) => ({ llp: f.geometry.paths, attributes: f.attributes })),
+        puntos: fp.map((f) => ({ lon: f.geometry.x, lat: f.geometry.y, z: f.geometry.z ?? f.attributes.cota_z ?? 0, attributes: f.attributes })),
+        zonas: fz.map((f) => ({ ll: f.geometry.rings, attributes: f.attributes }))
+      };
+    } catch (e) { console.warn("ArcGIS Enterprise no disponible; se usa el generador local", e); }
+  }
+  const g = generarCali(), ll = (r) => r.map(([x, y]) => aLonLat(x, y));
+  return {
+    espacios: g.espacios.map((e) => ({ ll: e.rings.map(ll), attributes: e.attributes })),
+    rutas: g.rutas.map((r) => ({ llp: r.paths.map((p) => p.map(([x, y, z]) => [...aLonLat(x, y), z])), attributes: r.attributes })),
+    puntos: g.puntos.map((p) => { const [lon, lat] = aLonLat(p.x, p.y); return { lon, lat, z: p.z, attributes: p.attributes }; }),
+    zonas: g.zonas.map((z) => ({ ll: z.rings.map(ll), attributes: z.attributes }))
+  };
+}
+const G = await cargarDatos();
 const { N: NIV, alto: ALTO } = niveles();
 const E = G.espacios.map((e) => e.attributes);
+$("chipFuente").textContent = FUENTE === "portal" ? "Fuente: ArcGIS Enterprise (en vivo)" : "Fuente: generador local";
+$("chipFuente").classList.toggle("on", FUENTE === "portal");
 const COL_USO = { Vivienda:"#34d399", Oficinas:"#38bdf8", Comercio:"#f59e0b", Parqueadero:"#94a3b8" };
 const COL_GRP = { p_bebes:"#f472b6", p_ninos:"#fbbf24", p_adoles:"#a3e635", p_adultos:"#38bdf8", p_mayores:"#c084fc" };
 const DANO = [["Sin daño aparente","#22c55e"],["Leve","#a3e635"],["Moderado","#f59e0b"],["Severo","#ef4444"],["Muy severo","#7f1d1d"]];
@@ -401,22 +444,22 @@ const view = new SceneView({ container: "view", map, popupEnabled: false, qualit
   environment: { lighting: { type: "sun", directShadowsEnabled: true }, atmosphereEnabled: true },
   camera: { position: { longitude: ORIGEN[0] - 0.0016, latitude: ORIGEN[1] - 0.0019, z: 960 + 200 }, heading: 38, tilt: 64 } });
 
-const polyZ = (rings, z) => new Polygon({ hasZ: true, spatialReference: { wkid: 4326 }, rings: rings.map((r) => r.map(([x, y]) => [...aLonLat(x, y), z])) });
+const polyZ = (rings, z) => new Polygon({ hasZ: true, spatialReference: { wkid: 4326 }, rings: rings.map((r) => r.map(([x, y]) => [x, y, z])) });
 const extr = (c, a, h, edge = [0, 0, 0, 0.3]) => ({ type: "polygon-3d", symbolLayers: [{ type: "extrude", size: Math.max(0.05, h), material: { color: [...rgb(c), a] }, edges: { type: "solid", color: edge, size: 0.5 } }] });
 
 // Espacios
-const GE = G.espacios.map((e) => new Graphic({ geometry: polyZ(e.rings, e.attributes.base_z), attributes: e.attributes }));
+const GE = G.espacios.map((e) => new Graphic({ geometry: polyZ(e.ll, e.attributes.base_z), attributes: e.attributes }));
 lEsp.addMany(GE);
 // Zonas
 const COL_ZON = { Lote:["#8b6b4a",.45], "Zona de aislamiento":["#ef4444",.28], "Punto de encuentro":["#22c55e",.45], "Zona de maniobra":["#3b82f6",.4], "Acceso vehicular":["#64748b",.55], "Corredor peatonal":["#facc15",.55] };
 for (const z of G.zonas) {
   const [c, a] = COL_ZON[z.attributes.tipo] || ["#888", .3];
-  lZon.add(new Graphic({ geometry: new Polygon({ spatialReference: { wkid: 4326 }, rings: z.rings.map((r) => r.map(([x, y]) => aLonLat(x, y))) }), attributes: z.attributes,
+  lZon.add(new Graphic({ geometry: new Polygon({ spatialReference: { wkid: 4326 }, rings: z.ll }), attributes: z.attributes,
     symbol: { type: "simple-fill", color: [...rgb(c), a], outline: { color: [...rgb(c), 0.95], width: 1.5 } } }));
 }
 // Rutas
 const COL_RUT = { Horizontal:"#22c55e", Vertical:"#4ade80", Exterior:"#facc15" };
-const GR = G.rutas.map((r) => new Graphic({ geometry: new Polyline({ hasZ: true, spatialReference: { wkid: 4326 }, paths: r.paths.map((p) => p.map(([x, y, z]) => [...aLonLat(x, y), z])) }),
+const GR = G.rutas.map((r) => new Graphic({ geometry: new Polyline({ hasZ: true, spatialReference: { wkid: 4326 }, paths: r.llp }),
   attributes: r.attributes, symbol: { type: "line-3d", symbolLayers: [{ type: "path", profile: "circle", width: r.attributes.tipo === "Exterior" ? 1.2 : 0.5, height: r.attributes.tipo === "Exterior" ? 0.3 : 0.5, material: { color: COL_RUT[r.attributes.tipo] } }] } }));
 lRut.addMany(GR);
 // Puntos
@@ -424,7 +467,7 @@ const ICO = { Salida:["#22c55e","square",2.5], "Punto de encuentro":["#22c55e","
   Extintor:["#ef4444","circle",0.6], "Gabinete contra incendio":["#dc2626","square",0.7], "Pulsador de alarma":["#f97316","circle",0.45] };
 const GP = G.puntos.map((p) => { const [c, prim, s] = ICO[p.attributes.tipo] || ["#fff","circle",1];
   const etiqueta = ["Salida","Punto de encuentro","Hidrante","Acceso bomberos","Zona de rescate"].includes(p.attributes.tipo);
-  return new Graphic({ geometry: new Point({ longitude: aLonLat(p.x, p.y)[0], latitude: aLonLat(p.x, p.y)[1], z: p.z }), attributes: { ...p.attributes, _et: etiqueta },
+  return new Graphic({ geometry: new Point({ longitude: p.lon, latitude: p.lat, z: p.z }), attributes: { ...p.attributes, _et: etiqueta },
     symbol: { type: "point-3d", symbolLayers: [{ type: "object", resource: { primitive: prim === "square" ? "cube" : prim === "triangle" ? "cone" : prim === "diamond" ? "diamond" : prim === "cross" ? "cube" : "sphere" }, width: s, depth: s, height: s, material: { color: c } },
       ...(etiqueta ? [] : [])] } }); });
 lPto.addMany(GP);
@@ -602,8 +645,8 @@ function panelSis() {
   if (H >= 8 && H < 17) rec.push(["", "Horario laboral: oficinas y comercio llenos y niños fuera del edificio. Priorizar a los adultos mayores que están solos en sus apartamentos."]);
   if (NIV.some((L) => L.piso >= 3 && L.piso <= 6 && dano(L.piso) >= 2)) rec.push(["bad", "Pisos P3–P6 (parqueaderos y transición podio–torre) con daño probable. Requieren inspección estructural antes de cualquier reingreso; es una zona típica de piso blando."]);
   rec.push(["", `Personas que requieren asistencia para evacuar: ${fN(asist)} (movilidad reducida y bebés). Brigadistas sugeridos: ${Math.max(4, Math.ceil(asist / 2))}.`]);
-  rec.push(["", "No reunirse en la franja de aislamiento (≈22 m alrededor de la torre) por caída de vidrios y fachada. Usar el corredor peatonal norte hacia la vía oriental."]);
-  rec.push([T.tot <= 6200 ? "ok" : "bad", `Punto de encuentro PE-1 (cancha, ≈6.200 m²): capacidad suficiente para ${fN(T.tot)} personas a 1 m²/persona.`]);
+  rec.push(["", "No reunirse en la franja de aislamiento (≈22 m alrededor de la torre) por caída de vidrios y fachada. Usar el corredor peatonal norte hacia la Calle 14."]);
+  rec.push([T.tot <= 5400 ? "ok" : "bad", `Punto de encuentro PE-1 (cancha, ≈5.400 m²): capacidad suficiente para ${fN(T.tot)} personas a 1 m²/persona.`]);
   rec.push(["", "Tras el evento: evaluación rápida postsismo (EDE: verde, amarillo o rojo) antes del reingreso; cortar gas y energía por piso; verificar ascensores y tanques."]);
   return `<div class="row"><span class="num">Intensidad (escenario)</span>
     <select id="selInt">${Object.keys(INT).map((k) => `<option ${k === inten ? "selected" : ""}>${k}</option>`).join("")}</select>
@@ -616,7 +659,7 @@ function panelSis() {
   <tr><td>Escalera E2 → S2 Este</td><td>${fN(ev.e2.n)}</td><td>P${ev.e2.top || "—"}</td><td>${min(ev.e2.t)}</td></tr>
   <tr><td>Piso 1 → S1, S2, S3</td><td>${fN(ev.s)}</td><td>P1</td><td>${min((H >= 22 || H < 6 ? 180 : 90) + 60)}</td></tr>
   </tbody></table>
-  <div class="kpi"><div><b>${min(ev.tEdif)}</b><span>Edificio desalojado</span></div><div><b>${min(ev.tPE)}</b><span>Llegada a PE-1 (≈340 m)</span></div><div><b>${fN(T.tot / 6200 * 100, 1)}%</b><span>Uso del punto de encuentro</span></div></div>
+  <div class="kpi"><div><b>${min(ev.tEdif)}</b><span>Edificio desalojado</span></div><div><b>${min(ev.tPE)}</b><span>Llegada a PE-1 (≈340 m)</span></div><div><b>${fN(T.tot / 5400 * 100, 1)}%</b><span>Uso del punto de encuentro</span></div></div>
   <div class="t">Prioridad de búsqueda y rescate</div>
   <table><thead><tr><th>Piso</th><th>Ahora</th><th>Prior.</th><th>Mov. red.</th><th>Daño</th></tr></thead><tbody id="tpisos">
   ${prio.map((x) => `<tr data-p="${x.L.piso}"><td>P${x.L.piso} · ${x.L.uso}</td><td>${fN(x.f.pres)}</td><td>${fN(x.f.vul)}</td><td>${fN(x.f.movred, 1)}</td><td><i class="sw" style="background:${DANO[x.d][1]}"></i></td></tr>`).join("")}
@@ -747,9 +790,9 @@ $("cuerpo").addEventListener("click", (e) => {
   if (t.dataset.dl) {
     const src = G[t.dataset.dl];
     const feats = src.map((f) => ({ type: "Feature", properties: f.attributes,
-      geometry: f.rings ? { type: "Polygon", coordinates: f.rings.map((r) => [...r].reverse().map(([x, y]) => aLonLat(x, y))) }
-        : f.paths ? { type: "MultiLineString", coordinates: f.paths.map((p) => p.map(([x, y, z]) => [...aLonLat(x, y), z])) }
-        : { type: "Point", coordinates: [...aLonLat(f.x, f.y), f.z] } }));
+      geometry: f.ll ? { type: "Polygon", coordinates: f.ll.map((r) => [...r].reverse()) }
+        : f.llp ? { type: "MultiLineString", coordinates: f.llp }
+        : { type: "Point", coordinates: [f.lon, f.lat, f.z] } }));
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ type: "FeatureCollection", features: feats })], { type: "application/geo+json" }));
     a.download = `mirador_sur_${t.dataset.dl}.geojson`; a.click();
   }
@@ -777,7 +820,7 @@ let Z0 = 960;
   try {
     await view.when();
     try { Z0 = (await map.ground.queryElevation(new Point({ longitude: ORIGEN[0], latitude: ORIGEN[1] }))).geometry.z; } catch (e) {}
-    if (ctx) ctx.filter = new SceneFilter({ geometries: [new Polygon({ spatialReference: { wkid: 4326 }, rings: [[[-60, -40], [-60, 40], [65, 40], [65, -40], [-60, -40]].map(([x, y]) => aLonLat(x, y))] })], spatialRelationship: "disjoint" });
+    if (ctx) ctx.filter = new SceneFilter({ geometries: [new Polygon({ spatialReference: { wkid: 4326 }, rings: [[[-66, -42], [-66, 48], [68, 48], [68, -42], [-66, -42]].map(([x, y]) => aLonLat(x, y))] })], spatialRelationship: "disjoint" });
     render();
     lvEsp = await view.whenLayerView(lEsp);
     await camara("gen");
