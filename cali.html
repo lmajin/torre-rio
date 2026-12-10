@@ -349,7 +349,7 @@ const E = G.espacios.map((e) => e.attributes);
 const COL_USO = { Vivienda:"#34d399", Oficinas:"#38bdf8", Comercio:"#f59e0b", Parqueadero:"#94a3b8" };
 const COL_GRP = { p_bebes:"#f472b6", p_ninos:"#fbbf24", p_adoles:"#a3e635", p_adultos:"#38bdf8", p_mayores:"#c084fc" };
 const DANO = [["Sin daño aparente","#22c55e"],["Leve","#a3e635"],["Moderado","#f59e0b"],["Severo","#ef4444"],["Muy severo","#7f1d1d"]];
-const INT = { VI:0.1, VII:0.25, VIII:0.42, IX:0.6 };
+const INT = { VI:0.05, VII:0.15, VIII:0.28, IX:0.45 };
 
 // ---------- Presencia por hora ----------
 const fOf = [0,0,0,0,0,0,.03,.3,.85,.95,.95,.9,.55,.8,.95,.9,.85,.55,.2,.05,0,0,0,0];
@@ -512,7 +512,7 @@ function pintarEdificio() {
     const a = g.attributes, general = !a.piso || a.piso === 1 || a.piso === 24 || a.tipo === "Salida";
     g.visible = capas.puntos && (pisoSolo ? a.piso === pisoSolo || (general && a.tipo !== "Extintor") : (general || (capas.rutas && a.piso <= hasta)));
   }
-  lZon.visible = capas.zonas;
+  lZon.visible = capas.zonas; lRut.visible = capas.rutas;
   if (ctx) ctx.visible = capas.ctx;
   etiquetas();
 }
