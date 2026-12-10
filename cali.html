@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirador del Sur · Ocupación y sismo (demo)</title>
+<link rel="stylesheet" href="https://js.arcgis.com/5.1/esri/themes/dark/main.css">
+<script type="importmap">{"imports":{"@arcgis/core/":"https://js.arcgis.com/5.1/@arcgis/core/"}}</script>
+<style>
+:root{--bg:#0d1117;--pn:rgba(13,17,23,.93);--ln:#263040;--tx:#e6edf3;--mu:#8b98a9;--ok:#22c55e;--bad:#ef4444;--warn:#f59e0b;--ac:#2dd4bf}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#view{position:absolute;inset:0}
+.pn{position:absolute;background:var(--pn);border:1px solid var(--ln);border-radius:10px;backdrop-filter:blur(6px);z-index:5}
+header{top:10px;left:10px;right:10px;height:50px;display:flex;align-items:center;gap:12px;padding:0 14px}
+header h1{font-size:15px;margin:0;font-weight:650}
+header .sub{color:var(--mu);font-size:12px}
+.sp{flex:1}
+.chip{border:1px solid var(--ln);border-radius:99px;padding:3px 10px;font-size:11px;color:var(--mu);white-space:nowrap}
+.chip.on{color:var(--ac);border-color:var(--ac)}
+#izq{top:70px;left:10px;width:370px;bottom:84px;display:flex;flex-direction:column}
+#der{top:70px;right:10px;width:300px;max-height:calc(100% - 164px);overflow:auto;padding:12px}
+.tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--ln)}
+.tabs button{flex:1;background:none;border:1px solid transparent;color:var(--mu);padding:7px 2px;border-radius:7px;cursor:pointer;font:inherit;font-weight:600}
+.tabs button.on{background:#16202c;border-color:var(--ln);color:var(--tx)}
+.cuerpo{overflow:auto;padding:12px;flex:1}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.kpi div{background:#121a24;border:1px solid var(--ln);border-radius:8px;padding:7px 8px}
+.kpi b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mu);font-size:10.5px}
+.t{color:var(--mu);font-size:11px;font-weight:600;margin:14px 0 6px;display:flex;justify-content:space-between;gap:8px}
+.fila{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center;padding:4px 0}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
+.bar{grid-column:2/4;height:5px;background:#1c2633;border-radius:3px;overflow:hidden;margin-top:-2px;position:relative}
+.bar i{position:absolute;left:0;top:0;height:100%}
+.num{font-variant-numeric:tabular-nums;color:var(--mu);white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:4px 5px;border-bottom:1px solid #18212c;text-align:right}
+td:first-child,th:first-child{text-align:left}
+th{color:var(--mu);font-weight:600;font-size:11px}
+tbody tr[data-p]{cursor:pointer}tbody tr[data-p]:hover{background:#16202c}tr.sel{background:#123236}
+.alerta{border-left:3px solid var(--warn);background:#1d1a10;padding:7px 9px;border-radius:6px;margin:6px 0;font-size:12px}
+.alerta.ok{border-color:var(--ok);background:#0f1d14}.alerta.bad{border-color:var(--bad);background:#211012}
+.nota{color:var(--mu);font-size:10.5px;margin-top:8px}
+select,button.b{background:#16202c;color:var(--tx);border:1px solid var(--ln);border-radius:7px;padding:6px 9px;font:inherit;cursor:pointer}
+button.b:hover,select:hover{border-color:var(--ac)}
+button.b.on{border-color:var(--ac);color:var(--ac)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ctl{display:grid;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:center;margin:6px 0}
+input[type=range]{accent-color:var(--ac)}
+.capa{display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px solid #18212c;cursor:pointer}
+.capa input{accent-color:var(--ac)}
+#tl{left:390px;right:320px;bottom:10px;height:64px;padding:8px 14px;display:flex;flex-direction:column;gap:4px}
+#tl .r{display:flex;align-items:center;gap:10px}
+#tl input{flex:1}
+#hora{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;min-width:52px}
+.ficha h3{margin:0 0 2px;font-size:14px}
+.ficha .sub{color:var(--mu);font-size:11.5px;margin-bottom:8px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:2px 0}
+.kv span:first-child{color:var(--mu)}
+.kv b{font-variant-numeric:tabular-nums;text-align:right}
+.ley{display:flex;flex-wrap:wrap;gap:6px 12px;margin:6px 0;font-size:11.5px}
+.ley span{display:flex;align-items:center;gap:5px}
+#carga{position:absolute;inset:0;display:grid;place-items:center;z-index:4;background:var(--bg);color:var(--mu)}
+@media(max-width:1150px){#der{display:none}#tl{right:10px}}
+@media(max-width:780px){#izq{width:auto;right:10px;bottom:auto;max-height:45%}#tl{left:10px}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="carga">Construyendo el edificio…</div>
+
+<header class="pn">
+  <div><h1>Edificio Mirador del Sur · Cali</h1>
+  <div class="sub">23 pisos · uso mixto · ocupación, población y respuesta sísmica · datos simulados</div></div>
+  <div class="sp"></div>
+  <span class="chip on" id="chipPres">—</span>
+  <span class="chip" id="chipTot">—</span>
+</header>
+
+<section id="izq" class="pn">
+  <div class="tabs">
+    <button data-m="oc" class="on">Ocupación</button>
+    <button data-m="pob">Población</button>
+    <button data-m="sis">Sismo</button>
+    <button data-m="edi">Edificio</button>
+  </div>
+  <div class="cuerpo" id="cuerpo"></div>
+</section>
+
+<aside id="der" class="pn"><div id="ficha" class="ficha"></div></aside>
+
+<section id="tl" class="pn">
+  <div class="r">
+    <button class="b" id="play" title="Reproducir 24 horas">▶ 24 h</button>
+    <span id="hora">10:00</span>
+    <input type="range" id="h" min="0" max="23" value="10" aria-label="Hora del día">
+    <button class="b" data-q="3">3 a. m.</button><button class="b" data-q="10">10 a. m.</button><button class="b" data-q="13">1 p. m.</button><button class="b" data-q="19">7 p. m.</button>
+  </div>
+  <div class="r" style="color:var(--mu);font-size:11px"><span id="hDesc">Día laboral</span><span class="sp"></span><span>Ocupación estimada según la hora (residentes, empleados y visitantes)</span></div>
+</section>
+
+<script type="module">
+// Generador del edificio "Mirador del Sur" (Cali) — 23 pisos, ocupación y evacuación.
+// TODOS LOS DATOS SON SIMULADOS para ejercicios de demostración. No son oficiales.
+
+const ORIGEN = [-76.530743, 3.408544];
+const GRUPOS = [
+  ["p_bebes", "Bebés (0–2)"], ["p_ninos", "Niños (3–11)"], ["p_adoles", "Adolescentes (12–17)"],
+  ["p_adultos", "Adultos (18–59)"], ["p_mayores", "Adultos mayores (60+)"]
+];
+const USOS = ["Comercio", "Parqueadero", "Oficinas", "Vivienda", "Circulación", "Núcleo", "Estructura"];
+
+const CAMPOS_ESP = [
+  ["cod", "string", 20, "Código"], ["piso", "integer", 0, "Piso"], ["uso", "string", 14, "Uso"],
+  ["tipo", "string", 24, "Tipo de espacio"], ["unidad", "string", 12, "Unidad"], ["nombre", "string", 40, "Nombre / actividad"],
+  ["base_z", "double", 0, "Cota base (m)"], ["altura", "double", 0, "Altura (m)"], ["area_m2", "double", 0, "Área (m²)"],
+  ["alcobas", "integer", 0, "Alcobas"], ["banos", "integer", 0, "Baños"], ["estrato", "integer", 0, "Estrato"],
+  ["hogar_tipo", "string", 20, "Tipo de hogar"], ["pob_total", "integer", 0, "Población"],
+  ["p_bebes", "integer", 0, "Bebés 0–2"], ["p_ninos", "integer", 0, "Niños 3–11"], ["p_adoles", "integer", 0, "Adolescentes 12–17"],
+  ["p_adultos", "integer", 0, "Adultos 18–59"], ["p_mayores", "integer", 0, "Mayores 60+"],
+  ["p_discap", "integer", 0, "Personas con discapacidad"], ["p_movred", "integer", 0, "Movilidad reducida"],
+  ["gestantes", "integer", 0, "Gestantes"], ["mascotas", "integer", 0, "Mascotas"],
+  ["aforo", "integer", 0, "Aforo / visitantes máx."], ["vehiculos", "integer", 0, "Cupos de vehículo"],
+  ["asignado", "string", 20, "Asignado a"], ["esc_asig", "string", 4, "Escalera asignada"], ["dist_esc", "double", 0, "Distancia a escalera (m)"]
+];
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+function niveles() {
+  const N = []; let z = 0;
+  for (let p = 1; p <= 23; p++) {
+    const uso = p <= 2 ? "Comercio" : p <= 5 ? "Parqueadero" : p <= 9 ? "Oficinas" : "Vivienda";
+    const h = p === 1 ? 4.5 : p === 2 ? 4.0 : p <= 5 ? 3.0 : p <= 9 ? 3.6 : 2.9;
+    N.push({ piso: p, uso, h, z: +z.toFixed(2), torre: p >= 6 });
+    z += h;
+  }
+  return { N, alto: +z.toFixed(2) };
+}
+
+function generarCali(semilla = 23) {
+  const R = rng(semilla);
+  const pick = (arr) => arr[Math.floor(R() * arr.length)];
+  const { N, alto } = niveles();
+  const rect = (x0, y0, x1, y1) => [[[x0, y0], [x0, y1], [x1, y1], [x1, y0], [x0, y0]]];
+  const esp = [], rutas = [], puntos = [], zonas = [];
+  const base = () => Object.fromEntries(CAMPOS_ESP.map(([n, t]) => [n, t === "string" ? "" : 0]));
+  const add = (o, rings) => { const a = { ...base(), ...o }; a.area_m2 = +area(rings[0]).toFixed(1); esp.push({ rings, attributes: a }); return a; };
+  const area = (r) => Math.abs(r.reduce((s, p, i) => i ? s + (r[i - 1][0] * p[1] - p[0] * r[i - 1][1]) : 0, 0) / 2);
+  const escMas = (x) => (Math.abs(x + 19) <= Math.abs(x - 19) ? ["E1", Math.abs(x + 19)] : ["E2", Math.abs(x - 19)]);
+  const actividades = ["Droguería", "Panadería", "Minimercado", "Restaurante", "Café", "Ferretería", "Papelería", "Óptica", "Peluquería", "Ropa y calzado",
+    "Corresponsal bancario", "Veterinaria", "Lavandería", "Telefonía celular", "Heladería", "Consultorio odontológico", "Gimnasio", "Academia de idiomas", "Tienda naturista", "Floristería"];
+  const sectores = ["Consultoría", "Salud ocupacional", "Tecnología", "Contabilidad", "Arquitectura", "Seguros", "Abogados", "Inmobiliaria"];
+
+  for (const L of N) {
+    const p = L.piso, z = L.z, h = L.h, zs = z + 0.25, hs = +(h - 0.4).toFixed(2);
+    const W = L.torre ? 21 : 27, D = L.torre ? 12 : 20;
+    const pid = "P" + String(p).padStart(2, "0");
+    add({ cod: pid + "-LOSA", piso: p, uso: "Estructura", tipo: "Losa", base_z: z, altura: 0.25 }, rect(-W, -D, W, D));
+    // Núcleo: escaleras y ascensores (todos los pisos)
+    add({ cod: pid + "-E1", piso: p, uso: "Núcleo", tipo: "Escalera", unidad: "E1", nombre: "Escalera de evacuación 1 (presurizada)", base_z: zs, altura: hs }, rect(-21, -2, -17, 2));
+    add({ cod: pid + "-E2", piso: p, uso: "Núcleo", tipo: "Escalera", unidad: "E2", nombre: "Escalera de evacuación 2 (presurizada)", base_z: zs, altura: hs }, rect(17, -2, 21, 2));
+    for (let i = 0; i < 3; i++) add({ cod: `${pid}-A${i + 1}`, piso: p, uso: "Núcleo", tipo: "Ascensor", unidad: "A" + (i + 1), nombre: i === 2 ? "Ascensor de emergencia / camilla" : "Ascensor de pasajeros", base_z: zs, altura: hs }, rect(-3 + 2 * i, 0, -1 + 2 * i, 2));
+
+    if (L.uso === "Vivienda" || L.uso === "Oficinas") {
+      for (const [k, r] of [["C1", rect(-17, -2, 17, 0)], ["C2", rect(-17, 0, -3, 2)], ["C3", rect(3, 0, 17, 2)]])
+        add({ cod: `${pid}-${k}`, piso: p, uso: "Circulación", tipo: "Corredor", nombre: "Corredor común", base_z: zs, altura: hs }, r);
+    }
+    if (L.uso === "Vivienda") {
+      for (let j = 0; j < 10; j++) {
+        const norte = j < 5, k = norte ? j : 9 - j, x0 = -21 + 8.4 * k, xc = x0 + 4.2;
+        const num = p * 100 + j + 1;
+        const esquina = k === 0 || k === 4;
+        const [ea, de] = escMas(xc);
+        const a = add({ cod: `${pid}-APT-${num}`, piso: p, uso: "Vivienda", tipo: "Apartamento", unidad: String(num), nombre: `Apartamento ${num}`,
+          base_z: zs, altura: hs, alcobas: esquina ? 3 : 2, banos: esquina ? 2 : 2, estrato: 4, esc_asig: ea, dist_esc: +(de + 5).toFixed(1) },
+          norte ? rect(x0, 2, x0 + 8.4, 12) : rect(x0, -12, x0 + 8.4, -2));
+        hogar(a, esquina);
+      }
+    } else if (L.uso === "Oficinas") {
+      for (let j = 0; j < 8; j++) {
+        const norte = j < 4, k = norte ? j : 7 - j, x0 = -21 + 10.5 * k, xc = x0 + 5.25;
+        const num = p * 100 + j + 1, [ea, de] = escMas(xc);
+        const a = add({ cod: `${pid}-OF-${num}`, piso: p, uso: "Oficinas", tipo: "Oficina", unidad: String(num), nombre: `Oficina ${num} · ${pick(sectores)}`,
+          base_z: zs, altura: hs, banos: 2, esc_asig: ea, dist_esc: +(de + 5).toFixed(1) }, norte ? rect(x0, 2, x0 + 10.5, 12) : rect(x0, -12, x0 + 10.5, -2));
+        a.p_adultos = Math.round(a.area_m2 / (7 + R() * 3)); a.p_mayores = R() < 0.3 ? 1 : 0; a.p_discap = R() < 0.15 ? 1 : 0; a.p_movred = a.p_discap && R() < 0.5 ? 1 : 0;
+        a.pob_total = a.p_adultos + a.p_mayores; a.aforo = Math.round(a.pob_total * 0.4) + 2;
+      }
+    } else if (L.uso === "Comercio") {
+      const pas = [rect(-27, -12, 27, -2), rect(-27, -2, -21, 2), rect(-17, -2, 17, 0), rect(-17, 0, -3, 2), rect(3, 0, 17, 2), rect(21, -2, 27, 2)];
+      if (p === 1) pas.push(rect(-27, 2, -8, 12), rect(8, 2, 27, 12)); else pas.push(rect(-27, 2, -8, 12), rect(8, 2, 27, 12));
+      pas.forEach((r, i) => add({ cod: `${pid}-PC${i + 1}`, piso: p, uso: "Circulación", tipo: "Pasillo comercial", nombre: "Pasillo comercial", base_z: zs, altura: hs }, r));
+      add({ cod: pid + "-LOBBY", piso: p, uso: "Circulación", tipo: "Lobby", nombre: p === 1 ? "Lobby y acceso principal" : "Hall de ascensores", base_z: zs, altura: hs }, p === 1 ? rect(-8, 2, 8, 20) : rect(-8, 2, 8, 12));
+      const filas = p === 1 ? [[-27, -8, 2, 12, 20], [8, 27, 2, 12, 20], [-27, 27, 6, -20, -12]] : [[-27, 27, 5, 12, 20], [-27, 27, 5, -20, -12]];
+      let n = 0;
+      for (const [xa, xb, cnt, y0, y1] of filas) for (let i = 0; i < cnt; i++) {
+        const w = (xb - xa) / cnt, x0 = xa + w * i; n++;
+        const num = p * 100 + n, act = actividades[(p - 1) * 10 + n - 1] || pick(actividades);
+        const [ea, de] = escMas(x0 + w / 2);
+        const a = add({ cod: `${pid}-L-${num}`, piso: p, uso: "Comercio", tipo: "Local comercial", unidad: "L-" + num, nombre: `Local ${num} · ${act}`,
+          base_z: zs, altura: hs, banos: 1, esc_asig: p === 1 ? "S" : ea, dist_esc: +(p === 1 ? 8 : de + 6).toFixed(1) }, rect(x0, y0, x0 + w, y1));
+        a.p_adultos = 2 + Math.floor(R() * 5); a.pob_total = a.p_adultos; a.aforo = Math.round(a.area_m2 / 3);
+      }
+    } else if (L.uso === "Parqueadero") {
+      add({ cod: pid + "-RAMPA", piso: p, uso: "Circulación", tipo: "Rampa vehicular", nombre: "Rampa vehicular", base_z: zs, altura: 0.3 }, rect(22, -13, 27, 13));
+      add({ cod: pid + "-VIA-N", piso: p, uso: "Circulación", tipo: "Vía vehicular", nombre: "Calle de circulación", base_z: zs, altura: 0.15 }, rect(-27, 7, 22, 13));
+      add({ cod: pid + "-VIA-S", piso: p, uso: "Circulación", tipo: "Vía vehicular", nombre: "Calle de circulación", base_z: zs, altura: 0.15 }, rect(-27, -13, 22, -7));
+      for (const [k, r] of [["PE1", rect(-27, -2, -21, 2)], ["PE2", rect(-17, -2, 17, 0)], ["PE3", rect(-17, 0, -3, 2)], ["PE4", rect(3, 0, 17, 2)]])
+        add({ cod: `${pid}-${k}`, piso: p, uso: "Circulación", tipo: "Sendero peatonal", nombre: "Sendero peatonal demarcado", base_z: zs, altura: 0.15 }, r);
+      const filas = [["N", 13, 18], ["B", 2, 7], ["C", -7, -2], ["S", -18, -13]];
+      for (const [f, y0, y1] of filas) for (let k = 0; k < 18; k++) {
+        const x0 = -25 + 2.5 * k;
+        let tipo = "Cupo carro", veh = 1;
+        if (f === "B" && (k === 9 || k === 10)) tipo = "Cupo PMR";
+        if (f === "S" && k < 4) { tipo = "Cupo motos"; veh = 3; }
+        add({ cod: `${pid}-${f}${String(k + 1).padStart(2, "0")}`, piso: p, uso: "Parqueadero", tipo, unidad: `${p}${f}${String(k + 1).padStart(2, "0")}`,
+          nombre: tipo, base_z: zs, altura: 1.5, vehiculos: veh }, rect(x0 + 0.1, y0 + 0.1, x0 + 2.4, y1 - 0.1));
+      }
+    }
+  }
+  // Cubierta
+  const zt = alto;
+  esp.push({ rings: rect(-21, -12, 21, 12), attributes: { ...base(), cod: "CUB-LOSA", piso: 24, uso: "Estructura", tipo: "Cubierta", nombre: "Cubierta", base_z: zt, altura: 0.4, area_m2: 1008 } });
+  esp.push({ rings: rect(-6, -2, 6, 4), attributes: { ...base(), cod: "CUB-CM", piso: 24, uso: "Núcleo", tipo: "Cuarto de máquinas", nombre: "Cuarto de máquinas de ascensores", base_z: zt + 0.4, altura: 3.5, area_m2: 72 } });
+
+  // Asignación de parqueaderos
+  const aptos = esp.filter((e) => e.attributes.tipo === "Apartamento").map((e) => e.attributes);
+  const ofis = esp.filter((e) => e.attributes.tipo === "Oficina").map((e) => e.attributes);
+  const pmrApt = aptos.filter((a) => a.p_movred > 0);
+  const cupos = esp.filter((e) => e.attributes.tipo.startsWith("Cupo")).map((e) => e.attributes);
+  const libres = [...cupos];
+  const tomar = (pred) => { const i = libres.findIndex(pred); return i >= 0 ? libres.splice(i, 1)[0] : null; };
+  for (const a of pmrApt) { const c = tomar((c) => c.tipo === "Cupo PMR"); if (c) c.asignado = "Apto " + a.unidad; }
+  for (const a of aptos) { if (a.pob_total === 0 || pmrApt.includes(a)) continue; const c = tomar((c) => c.tipo === "Cupo carro"); if (c) c.asignado = "Apto " + a.unidad; }
+  for (const o of ofis) { const c = tomar((c) => c.tipo === "Cupo carro"); if (c) c.asignado = "Of. " + o.unidad; }
+  for (const c of libres) c.asignado = c.tipo === "Cupo motos" ? "Motos comunal" : "Visitantes";
+
+  function hogar(a, grande) {
+    const r = R();
+    const kid = () => { const e = Math.floor(R() * 18); return e <= 2 ? "p_bebes" : e <= 11 ? "p_ninos" : "p_adoles"; };
+    let tipo, gente = [];
+    if (r < 0.04) tipo = "Desocupado";
+    else if (r < 0.14) { tipo = "Unipersonal"; gente = ["p_adultos"]; }
+    else if (r < 0.20) { tipo = "Unipersonal mayor"; gente = ["p_mayores"]; }
+    else if (r < 0.34) { tipo = "Pareja sin hijos"; gente = ["p_adultos", "p_adultos"]; }
+    else if (r < 0.42) { tipo = "Pareja mayor"; gente = ["p_mayores", "p_mayores"]; }
+    else if (r < 0.72) { tipo = "Familia nuclear"; gente = ["p_adultos", "p_adultos", kid()]; if (R() < 0.55) gente.push(kid()); if (grande && R() < 0.35) gente.push(kid()); }
+    else if (r < 0.84) { tipo = "Monoparental"; gente = ["p_adultos", kid()]; if (R() < 0.4) gente.push(kid()); }
+    else { tipo = "Familia extensa"; gente = ["p_adultos", "p_adultos", "p_mayores", kid()]; if (R() < 0.5) gente.push(kid()); }
+    a.hogar_tipo = tipo;
+    for (const g of gente) a[g]++;
+    a.pob_total = gente.length;
+    for (const g of gente) {
+      const pd = g === "p_mayores" ? 0.2 : 0.05;
+      if (R() < pd) { a.p_discap++; if (R() < 0.6) a.p_movred++; }
+      else if (g === "p_mayores" && R() < 0.12) a.p_movred++;
+    }
+    if (a.p_adultos > 0 && tipo.startsWith("Familia") && R() < 0.06) a.gestantes = 1;
+    a.mascotas = a.pob_total ? (R() < 0.45 ? 1 + (R() < 0.25 ? 1 : 0) : 0) : 0;
+  }
+
+  // ---------- Rutas de evacuación (líneas 3D) ----------
+  for (const L of N) {
+    if (L.piso === 1) continue;
+    const zr = L.z + 1.2;
+    const ruta = (k, pts, esc) => rutas.push({ paths: [pts], attributes: { cod: `R-P${String(L.piso).padStart(2, "0")}-${k}`, piso: L.piso, tipo: "Horizontal", destino: esc, nombre: `Piso ${L.piso} hacia ${esc}` } });
+    ruta("E1", [[0, -1, zr], [-17, -1, zr], [-19, 0, zr]], "E1");
+    ruta("E2", [[0, -1, zr], [17, -1, zr], [19, 0, zr]], "E2");
+  }
+  for (const [esc, xs] of [["E1", -19], ["E2", 19]]) {
+    const pts = [];
+    for (let i = N.length - 1; i >= 0; i--) {
+      const L = N[i];
+      pts.push([xs - 1, -1.2, L.z + L.h], [xs + 1, 1.2, L.z + L.h / 2]);
+    }
+    pts.push([xs - 1, -1.2, 0.8]);
+    rutas.push({ paths: [pts], attributes: { cod: "R-" + esc, piso: 0, tipo: "Vertical", destino: esc === "E1" ? "S1 Oeste" : "S2 Este", nombre: `Escalera ${esc} (descenso)` } });
+  }
+  rutas.push({ paths: [[[-19, 0, 0.8], [-27, 0, 0.8], [-31, 0, 0.5], [-31, 25, 0.5], [92, 25, 0.5]]], attributes: { cod: "R-EXT-1", piso: 1, tipo: "Exterior", destino: "Vía oriental", nombre: "Salida Oeste → franja norte → vía" } });
+  rutas.push({ paths: [[[19, 0, 0.8], [27, 0, 0.8], [31, 0, 0.5], [31, 25, 0.5], [92, 25, 0.5]]], attributes: { cod: "R-EXT-2", piso: 1, tipo: "Exterior", destino: "Vía oriental", nombre: "Salida Este → franja norte → vía" } });
+  rutas.push({ paths: [[[0, 20, 0.8], [0, 25, 0.5]]], attributes: { cod: "R-EXT-3", piso: 1, tipo: "Exterior", destino: "Franja norte", nombre: "Salida principal Norte" } });
+  rutas.push({ paths: [[[92, 25, 0.5], [97, 30, 0.5], [128, 205, 0.5], [62, 212, 0.5], [30, 213, 0.5]]], attributes: { cod: "R-EXT-PE1", piso: 1, tipo: "Exterior", destino: "PE-1", nombre: "Vía oriental → Punto de encuentro PE-1 (cancha)" } });
+
+  // ---------- Puntos ----------
+  const pt = (x, y, z, o) => puntos.push({ x, y, z, attributes: { cod: "", piso: 0, tipo: "", nombre: "", capacidad: 0, ...o } });
+  pt(-27, 0, 1, { cod: "S1", piso: 1, tipo: "Salida", nombre: "Salida Oeste (descarga Escalera E1)" });
+  pt(27, 0, 1, { cod: "S2", piso: 1, tipo: "Salida", nombre: "Salida Este (descarga Escalera E2)" });
+  pt(0, 20, 1, { cod: "S3", piso: 1, tipo: "Salida", nombre: "Salida principal Norte (lobby)" });
+  pt(28, 213, 1, { cod: "PE-1", piso: 0, tipo: "Punto de encuentro", nombre: "Punto de encuentro PE-1 · cancha", capacidad: 6200 });
+  pt(100, -8, 0.5, { cod: "H1", piso: 0, tipo: "Hidrante", nombre: "Hidrante H1 (vía oriental)" });
+  pt(112, 80, 0.5, { cod: "H2", piso: 0, tipo: "Hidrante", nombre: "Hidrante H2 (vía oriental)" });
+  pt(94, 0, 0.5, { cod: "B1", piso: 0, tipo: "Acceso bomberos", nombre: "Acceso de vehículos de emergencia" });
+  pt(-4, 6, 1, { cod: "DEA", piso: 1, tipo: "Botiquín / DEA", nombre: "Botiquín y desfibrilador (lobby)" });
+  pt(0, -4, alto + 0.5, { cod: "ZR", piso: 24, tipo: "Zona de rescate", nombre: "Zona de rescate en cubierta" });
+  for (const L of N) {
+    const zp = L.z + 1.3, pid = "P" + String(L.piso).padStart(2, "0");
+    pt(-16, -1.6, zp, { cod: pid + "-EXT1", piso: L.piso, tipo: "Extintor", nombre: `Extintor piso ${L.piso} (junto a E1)` });
+    pt(16, -1.6, zp, { cod: pid + "-EXT2", piso: L.piso, tipo: "Extintor", nombre: `Extintor piso ${L.piso} (junto a E2)` });
+    pt(0, -1.6, zp, { cod: pid + "-GCI", piso: L.piso, tipo: "Gabinete contra incendio", nombre: `Gabinete contra incendio piso ${L.piso}` });
+    pt(-17.4, 1.5, zp, { cod: pid + "-AL1", piso: L.piso, tipo: "Pulsador de alarma", nombre: `Pulsador de alarma piso ${L.piso}` });
+  }
+
+  // ---------- Zonas (al nivel del suelo) ----------
+  const zn = (rings, o) => zonas.push({ rings, attributes: { cod: "", tipo: "", nombre: "", area_m2: +area(rings[0]).toFixed(0), capacidad: 0, ...o } });
+  zn(rect(-57, -35, 62, 35), { cod: "LOTE", tipo: "Lote", nombre: "Lote del proyecto" });
+  zn([rect(-43, -34, 43, 34)[0], [[-27, -20], [27, -20], [27, 20], [-27, 20], [-27, -20]]], { cod: "AIS", tipo: "Zona de aislamiento", nombre: "Franja de caída de vidrios y elementos (≈0,3 × altura de torre)" });
+  zn(rect(-4, 166, 62, 260), { cod: "PE-1", tipo: "Punto de encuentro", nombre: "Punto de encuentro PE-1 · cancha", capacidad: 6200 });
+  zn(rect(84, -25, 100, 25), { cod: "MAN", tipo: "Zona de maniobra", nombre: "Zona de maniobra de vehículos de emergencia" });
+  zn(rect(27, -4, 84, 4), { cod: "ACV", tipo: "Acceso vehicular", nombre: "Acceso vehicular a rampa y emergencias" });
+  zn(rect(-33, 22, 92, 28), { cod: "COR", tipo: "Corredor peatonal", nombre: "Corredor de evacuación peatonal (franja norte)" });
+
+  return { espacios: esp, rutas, puntos, zonas, niveles: N, alto };
+}
+
+// Conversión metros locales → lon/lat
+function aLonLat(x, y) {
+  const [lon0, lat0] = ORIGEN;
+  return [+(lon0 + x / (111320 * Math.cos((lat0 * Math.PI) / 180))).toFixed(8), +(lat0 + y / 111320).toFixed(8)];
+}
+
+
+import Map from "@arcgis/core/Map.js";
+import SceneView from "@arcgis/core/views/SceneView.js";
+import Basemap from "@arcgis/core/Basemap.js";
+import TileLayer from "@arcgis/core/layers/TileLayer.js";
+import SceneLayer from "@arcgis/core/layers/SceneLayer.js";
+import GraphicsLayer from "@arcgis/core/layers/GraphicsLayer.js";
+import SceneFilter from "@arcgis/core/layers/support/SceneFilter.js";
+import Graphic from "@arcgis/core/Graphic.js";
+import Polygon from "@arcgis/core/geometry/Polygon.js";
+import Polyline from "@arcgis/core/geometry/Polyline.js";
+import Point from "@arcgis/core/geometry/Point.js";
+import Camera from "@arcgis/core/Camera.js";
+
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const fN = (v, d = 0) => (+v).toLocaleString("es-CO", { maximumFractionDigits: d, minimumFractionDigits: d });
+const pct = (a, b) => (b ? (100 * a) / b : 0);
+const rgb = (hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+
+// ---------- Datos ----------
+const G = generarCali();
+const { N: NIV, alto: ALTO } = niveles();
+const E = G.espacios.map((e) => e.attributes);
+const COL_USO = { Vivienda:"#34d399", Oficinas:"#38bdf8", Comercio:"#f59e0b", Parqueadero:"#94a3b8" };
+const COL_GRP = { p_bebes:"#f472b6", p_ninos:"#fbbf24", p_adoles:"#a3e635", p_adultos:"#38bdf8", p_mayores:"#c084fc" };
+const DANO = [["Sin daño aparente","#22c55e"],["Leve","#a3e635"],["Moderado","#f59e0b"],["Severo","#ef4444"],["Muy severo","#7f1d1d"]];
+const INT = { VI:0.1, VII:0.25, VIII:0.42, IX:0.6 };
+
+// ---------- Presencia por hora ----------
+const fOf = [0,0,0,0,0,0,.03,.3,.85,.95,.95,.9,.55,.8,.95,.9,.85,.55,.2,.05,0,0,0,0];
+const fVis = [0,0,0,0,0,0,0,.05,.15,.25,.35,.45,.65,.6,.4,.4,.45,.55,.65,.5,.3,.1,0,0];
+const fCom = (h) => (h >= 8 && h <= 20 ? 0.95 : h === 7 || h === 21 ? 0.4 : 0);
+function fRes(g, h) {
+  if (h >= 21 || h < 6) return 0.95;
+  if (h < 8) return 0.8;
+  if (h < 17) return { p_bebes:.85, p_ninos:.3, p_adoles:.3, p_adultos:.32, p_mayores:.8 }[g];
+  return { p_bebes:.9, p_ninos:.8, p_adoles:.7, p_adultos:.65, p_mayores:.85 }[g];
+}
+const GK = GRUPOS.map((g) => g[0]);
+function presentes(a, h) {
+  const o = { tot:0, p_bebes:0, p_ninos:0, p_adoles:0, p_adultos:0, p_mayores:0, discap:0, movred:0 };
+  if (a.tipo === "Apartamento") {
+    for (const g of GK) { o[g] = a[g] * fRes(g, h); o.tot += o[g]; }
+    const f = a.pob_total ? o.tot / a.pob_total : 0; o.discap = a.p_discap * f; o.movred = a.p_movred * f;
+  } else if (a.tipo === "Oficina") {
+    const emp = (a.p_adultos + a.p_mayores) * fOf[h], vis = a.aforo * fOf[h] * 0.3;
+    o.p_adultos = a.p_adultos * fOf[h] + vis * 0.85; o.p_mayores = a.p_mayores * fOf[h] + vis * 0.15; o.tot = emp + vis;
+    o.discap = a.p_discap * fOf[h]; o.movred = a.p_movred * fOf[h];
+  } else if (a.tipo === "Local comercial") {
+    const emp = a.p_adultos * fCom(h), vis = a.aforo * fVis[h] * 0.6;
+    o.p_adultos = emp + vis * 0.75; o.p_mayores = vis * 0.12; o.p_ninos = vis * 0.08; o.p_bebes = vis * 0.05; o.tot = emp + vis;
+    o.discap = vis * 0.03; o.movred = vis * 0.02;
+  }
+  o.vul = o.p_bebes + o.p_mayores + o.discap;
+  return o;
+}
+
+// ---------- Estado ----------
+let H = 10, modo = "oc", color = "uso", inten = "VIII", pisoSolo = 0, hasta = 23, sel = null, hl = null;
+const capas = { esp:true, losas:true, rutas:false, puntos:true, zonas:true, etiq:true, ctx:true };
+
+// ---------- Escena ----------
+const map = new Map({
+  basemap: new Basemap({ baseLayers: [new TileLayer({ url: "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" })] }),
+  ground: "world-elevation"
+});
+const lZon = new GraphicsLayer({ elevationInfo: { mode: "on-the-ground" }, title: "Zonas" });
+const lEsp = new GraphicsLayer({ elevationInfo: { mode: "relative-to-ground" }, title: "Espacios" });
+const lRut = new GraphicsLayer({ elevationInfo: { mode: "relative-to-ground" }, title: "Rutas", visible: false });
+const lPto = new GraphicsLayer({ elevationInfo: { mode: "relative-to-ground" }, title: "Puntos" });
+const lEtq = new GraphicsLayer({ elevationInfo: { mode: "relative-to-ground" }, title: "Etiquetas" });
+let ctx = null;
+try { ctx = new SceneLayer({ url: "https://basemaps3d.arcgis.com/arcgis/rest/services/Esri3D_Buildings_v1/SceneServer/layers/0", popupEnabled: false, opacity: 0.85 }); map.add(ctx); } catch (e) { console.warn(e); }
+map.addMany([lZon, lEsp, lRut, lPto, lEtq]);
+const view = new SceneView({ container: "view", map, popupEnabled: false, qualityProfile: "high",
+  environment: { lighting: { type: "sun", directShadowsEnabled: true }, atmosphereEnabled: true },
+  camera: { position: { longitude: ORIGEN[0] - 0.0016, latitude: ORIGEN[1] - 0.0019, z: 960 + 200 }, heading: 38, tilt: 64 } });
+
+const polyZ = (rings, z) => new Polygon({ hasZ: true, spatialReference: { wkid: 4326 }, rings: rings.map((r) => r.map(([x, y]) => [...aLonLat(x, y), z])) });
+const extr = (c, a, h, edge = [0, 0, 0, 0.3]) => ({ type: "polygon-3d", symbolLayers: [{ type: "extrude", size: Math.max(0.05, h), material: { color: [...rgb(c), a] }, edges: { type: "solid", color: edge, size: 0.5 } }] });
+
+// Espacios
+const GE = G.espacios.map((e) => new Graphic({ geometry: polyZ(e.rings, e.attributes.base_z), attributes: e.attributes }));
+lEsp.addMany(GE);
+// Zonas
+const COL_ZON = { Lote:["#8b6b4a",.45], "Zona de aislamiento":["#ef4444",.28], "Punto de encuentro":["#22c55e",.45], "Zona de maniobra":["#3b82f6",.4], "Acceso vehicular":["#64748b",.55], "Corredor peatonal":["#facc15",.55] };
+for (const z of G.zonas) {
+  const [c, a] = COL_ZON[z.attributes.tipo] || ["#888", .3];
+  lZon.add(new Graphic({ geometry: new Polygon({ spatialReference: { wkid: 4326 }, rings: z.rings.map((r) => r.map(([x, y]) => aLonLat(x, y))) }), attributes: z.attributes,
+    symbol: { type: "simple-fill", color: [...rgb(c), a], outline: { color: [...rgb(c), 0.95], width: 1.5 } } }));
+}
+// Rutas
+const COL_RUT = { Horizontal:"#22c55e", Vertical:"#4ade80", Exterior:"#facc15" };
+const GR = G.rutas.map((r) => new Graphic({ geometry: new Polyline({ hasZ: true, spatialReference: { wkid: 4326 }, paths: r.paths.map((p) => p.map(([x, y, z]) => [...aLonLat(x, y), z])) }),
+  attributes: r.attributes, symbol: { type: "line-3d", symbolLayers: [{ type: "path", profile: "circle", width: r.attributes.tipo === "Exterior" ? 1.2 : 0.5, height: r.attributes.tipo === "Exterior" ? 0.3 : 0.5, material: { color: COL_RUT[r.attributes.tipo] } }] } }));
+lRut.addMany(GR);
+// Puntos
+const ICO = { Salida:["#22c55e","square",2.5], "Punto de encuentro":["#22c55e","circle",9], Hidrante:["#ef4444","circle",2.2], "Acceso bomberos":["#3b82f6","triangle",4], "Botiquín / DEA":["#f472b6","cross",2.2], "Zona de rescate":["#facc15","diamond",3],
+  Extintor:["#ef4444","circle",0.6], "Gabinete contra incendio":["#dc2626","square",0.7], "Pulsador de alarma":["#f97316","circle",0.45] };
+const GP = G.puntos.map((p) => { const [c, prim, s] = ICO[p.attributes.tipo] || ["#fff","circle",1];
+  const etiqueta = ["Salida","Punto de encuentro","Hidrante","Acceso bomberos","Zona de rescate"].includes(p.attributes.tipo);
+  return new Graphic({ geometry: new Point({ longitude: aLonLat(p.x, p.y)[0], latitude: aLonLat(p.x, p.y)[1], z: p.z }), attributes: { ...p.attributes, _et: etiqueta },
+    symbol: { type: "point-3d", symbolLayers: [{ type: "object", resource: { primitive: prim === "square" ? "cube" : prim === "triangle" ? "cone" : prim === "diamond" ? "diamond" : prim === "cross" ? "cube" : "sphere" }, width: s, depth: s, height: s, material: { color: c } },
+      ...(etiqueta ? [] : [])] } }); });
+lPto.addMany(GP);
+for (const p of GP.filter((g) => g.attributes._et)) lPto.add(new Graphic({ geometry: p.geometry.clone(), attributes: { ...p.attributes, _lbl: 1 },
+  symbol: { type: "point-3d", symbolLayers: [{ type: "text", text: p.attributes.cod + " · " + p.attributes.tipo, size: 10, material: { color: "white" }, halo: { color: [0,0,0,.8], size: 1.2 } }],
+    verticalOffset: { screenLength: 34, maxWorldLength: 80, minWorldLength: 4 }, callout: { type: "line", size: 1, color: [255,255,255,.7], border: { color: [0,0,0,.5] } } } }));
+
+// ---------- Cálculos ----------
+function porPiso(h) {
+  const r = {};
+  for (const L of NIV) r[L.piso] = { piso: L.piso, uso: L.uso, uni: 0, pob: 0, pres: 0, vul: 0, movred: 0, bebes: 0, mayores: 0, e1: 0, e2: 0, s: 0 };
+  for (const a of E) {
+    if (!r[a.piso] || !["Apartamento", "Oficina", "Local comercial"].includes(a.tipo)) continue;
+    const f = r[a.piso], o = presentes(a, h);
+    f.uni++; f.pob += a.tipo === "Local comercial" ? a.p_adultos : a.pob_total; f.pres += o.tot; f.vul += o.vul; f.movred += o.movred; f.bebes += o.p_bebes; f.mayores += o.p_mayores;
+    if (a.piso === 1) f.s += o.tot; else if (a.esc_asig === "E1") f.e1 += o.tot; else f.e2 += o.tot;
+  }
+  for (const L of NIV) if (L.uso === "Parqueadero") r[L.piso].uni = E.filter((a) => a.piso === L.piso && a.tipo.startsWith("Cupo")).length;
+  return r;
+}
+function total(h) {
+  const o = { tot:0, p_bebes:0, p_ninos:0, p_adoles:0, p_adultos:0, p_mayores:0, discap:0, movred:0, vul:0 };
+  for (const a of E) { const p = presentes(a, h); for (const k in o) o[k] += p[k] || 0; }
+  return o;
+}
+const semDano = (p) => (Math.sin(p * 91.7) * 43758.5453 % 1 + 1) % 1;
+function dano(p) {
+  if (p > 23) return 0;
+  const mod = p === 1 ? 0.12 : p === 2 ? 0.08 : p <= 5 ? 0.2 : p === 6 ? 0.25 : 0.05 + 0.08 * (p / 23);
+  const s = INT[inten] + mod + (semDano(p) - 0.5) * 0.1;
+  return s < 0.2 ? 0 : s < 0.35 ? 1 : s < 0.5 ? 2 : s < 0.65 ? 3 : 4;
+}
+function evacuacion(h) {
+  const pp = porPiso(h), flujo = 1.0, porPisoS = 16;
+  const pre = h >= 22 || h < 6 ? 180 : 90;
+  const res = {};
+  for (const k of ["e1", "e2"]) {
+    const n = Object.values(pp).reduce((s, f) => s + f[k], 0);
+    const top = Math.max(0, ...Object.values(pp).filter((f) => f[k] > 0.5).map((f) => f.piso));
+    const vul = Object.values(pp).reduce((s, f) => s + (f[k] > 0 && f.pres ? f.vul * f[k] / f.pres : 0), 0);
+    const base = pre + Math.max(top * porPisoS, n / flujo + 2 * porPisoS);
+    const t = base * (n && vul / n > 0.1 ? 1.15 : 1);
+    res[k] = { n, top, t, vul };
+  }
+  res.s = Object.values(pp).reduce((s, f) => s + f.s, 0);
+  res.tEdif = Math.max(res.e1.t, res.e2.t, pre + 60);
+  res.tPE = res.tEdif + 340 / 1.0;
+  res.pp = pp;
+  return res;
+}
+
+// ---------- Simbología ----------
+function colorDe(a, pres) {
+  const t = a.tipo, u = a.uso;
+  if (u === "Estructura") return t === "Cubierta" ? ["#64748b", 0.9] : ["#9ca3af", 0.45];
+  if (t === "Escalera") return ["#ef4444", 0.9];
+  if (t === "Ascensor") return ["#a78bfa", 0.85];
+  if (t === "Cuarto de máquinas") return ["#64748b", 0.9];
+  if (u === "Circulación") return t === "Rampa vehicular" || t === "Vía vehicular" ? ["#475569", 0.8] : ["#e5e7eb", 0.28];
+  if (color === "dano") { const d = dano(a.piso); return [DANO[d][1], 0.85]; }
+  if (color === "pres" || color === "vul") {
+    if (!["Apartamento", "Oficina", "Local comercial"].includes(t)) return ["#cbd5e1", 0.18];
+    const v = color === "pres" ? pres.tot / Math.max(1, a.area_m2) : pres.vul;
+    const cortes = color === "pres" ? [0.005, 0.02, 0.05, 0.1, 0.2] : [0.3, 1, 2, 3, 5];
+    const pal = color === "pres" ? ["#1e293b", "#164e63", "#0e7490", "#06b6d4", "#facc15", "#f97316"] : ["#1e293b", "#fde68a", "#fbbf24", "#f97316", "#ef4444", "#991b1b"];
+    let i = 0; while (i < cortes.length && v >= cortes[i]) i++;
+    return [pal[i], i === 0 ? 0.35 : 0.9];
+  }
+  if (t === "Cupo PMR") return ["#60a5fa", 0.9];
+  if (t === "Cupo motos") return ["#d4d4d8", 0.9];
+  if (u === "Vivienda" && a.pob_total === 0) return ["#34d399", 0.3];
+  return [COL_USO[u] || "#888", 0.85];
+}
+function pintarEdificio() {
+  for (const g of GE) {
+    const a = g.attributes;
+    const vis = (pisoSolo ? a.piso === pisoSolo : a.piso <= hasta || (a.piso === 24 && hasta >= 23)) && (a.uso === "Estructura" ? capas.losas : capas.esp);
+    g.visible = vis;
+    if (!vis) continue;
+    const [c, al] = colorDe(a, presentes(a, H));
+    g.symbol = extr(c, al, a.altura, a.uso === "Circulación" ? [255, 255, 255, 0.12] : [0, 0, 0, 0.3]);
+  }
+  for (const g of GR) g.visible = capas.rutas && (pisoSolo ? g.attributes.piso === pisoSolo || g.attributes.tipo !== "Horizontal" : (g.attributes.piso <= hasta));
+  for (const g of lPto.graphics.toArray()) {
+    const a = g.attributes, general = !a.piso || a.piso === 1 || a.piso === 24 || a.tipo === "Salida";
+    g.visible = capas.puntos && (pisoSolo ? a.piso === pisoSolo || (general && a.tipo !== "Extintor") : (general || (capas.rutas && a.piso <= hasta)));
+  }
+  lZon.visible = capas.zonas;
+  if (ctx) ctx.visible = capas.ctx;
+  etiquetas();
+}
+function etiquetas() {
+  lEtq.removeAll();
+  if (!capas.etiq) return;
+  const pp = porPiso(H);
+  for (const L of NIV) {
+    if (pisoSolo ? L.piso !== pisoSolo : L.piso > hasta) continue;
+    const f = pp[L.piso], xR = L.torre ? 21 : 27;
+    const txt = L.uso === "Parqueadero" ? `P${L.piso} · Parqueadero · ${f.uni} cupos` : `P${L.piso} · ${L.uso} · ${fN(f.pres)} pers.` + (color === "dano" ? ` · ${DANO[dano(L.piso)][0]}` : "");
+    lEtq.add(new Graphic({ geometry: new Point({ longitude: aLonLat(xR + 2, 0)[0], latitude: aLonLat(xR + 2, 0)[1], z: L.z + L.h / 2 }), attributes: { piso: L.piso },
+      symbol: { type: "point-3d", symbolLayers: [{ type: "text", text: txt, size: 9, material: { color: "white" }, halo: { color: [0, 0, 0, 0.85], size: 1.2 }, horizontalAlignment: "left" }] } }));
+  }
+}
+
+// ---------- Paneles ----------
+const hdesc = (h) => (h >= 22 || h < 6 ? "Noche: la mayoría de residentes dormidos, oficinas y comercio cerrados" : h < 8 ? "Madrugada / salida al trabajo y al colegio" : h < 12 ? "Mañana laboral: oficinas llenas, niños en el colegio" : h < 14 ? "Mediodía: pico de visitantes en comercio" : h < 17 ? "Tarde laboral" : "Regreso a casa: vivienda se llena, comercio activo");
+const hh = (h) => String(h).padStart(2, "0") + ":00";
+const ley = (arr) => `<div class="ley">${arr.map(([n, c]) => `<span><i class="sw" style="background:${c}"></i>${esc(n)}</span>`).join("")}</div>`;
+
+function panelOc() {
+  const pp = porPiso(H), T = total(H);
+  const usos = {};
+  for (const f of Object.values(pp)) { const u = usos[f.uso] ??= { pisos:0, uni:0, pob:0, pres:0 }; u.pisos++; u.uni += f.uni; u.pob += f.pob; u.pres += f.pres; }
+  const UN = { Vivienda:"aptos", Oficinas:"oficinas", Comercio:"locales", Parqueadero:"cupos" };
+  return `<div class="row"><span class="num">Colorear por</span>
+    <select id="selColor"><option value="uso" ${color === "uso" ? "selected" : ""}>Uso</option><option value="pres" ${color === "pres" ? "selected" : ""}>Personas presentes (densidad)</option><option value="vul" ${color === "vul" ? "selected" : ""}>Personas prioritarias</option></select></div>
+  ${color === "uso" ? ley([["Vivienda", COL_USO.Vivienda], ["Oficinas", COL_USO.Oficinas], ["Comercio", COL_USO.Comercio], ["Parqueadero", COL_USO.Parqueadero], ["Cupo PMR", "#60a5fa"], ["Escaleras", "#ef4444"], ["Ascensores", "#a78bfa"]])
+    : color === "pres" ? ley([["Vacío", "#1e293b"], ["< 0,02 p/m²", "#164e63"], ["< 0,05", "#0e7490"], ["< 0,1", "#06b6d4"], ["< 0,2", "#facc15"], ["≥ 0,2", "#f97316"]])
+    : ley([["0", "#1e293b"], ["1", "#fbbf24"], ["2", "#f97316"], ["3–4", "#ef4444"], ["5+", "#991b1b"]])}
+  <div class="kpi"><div><b>${fN(T.tot)}</b><span>Personas presentes a las ${hh(H)}</span></div><div><b>${fN(T.vul)}</b><span>Prioritarias (bebés, mayores, discapacidad)</span></div><div><b>${fN(T.movred)}</b><span>Movilidad reducida</span></div></div>
+  <div class="t">Por uso</div>
+  <table><thead><tr><th>Uso</th><th>Pisos</th><th>Unidades</th><th>Población</th><th>Ahora</th></tr></thead><tbody>
+  ${["Vivienda", "Oficinas", "Comercio", "Parqueadero"].map((u) => { const v = usos[u]; return `<tr><td><i class="sw" style="background:${COL_USO[u]};margin-right:6px"></i>${u}</td><td>${v.pisos}</td><td>${fN(v.uni)} ${UN[u]}</td><td>${u === "Parqueadero" ? "—" : fN(v.pob)}</td><td>${u === "Parqueadero" ? "—" : fN(v.pres)}</td></tr>`; }).join("")}
+  </tbody></table>
+  <div class="t">Pisos <span>clic: ficha del piso · doble clic: ver planta</span></div>
+  <table><thead><tr><th>Piso</th><th style="text-align:left">Uso</th><th>Unid.</th><th>Pobl.</th><th>Ahora</th><th>Prior.</th></tr></thead><tbody id="tpisos">
+  ${NIV.slice().reverse().map((L) => { const f = pp[L.piso]; return `<tr data-p="${L.piso}" class="${pisoSolo === L.piso ? "sel" : ""}"><td>P${L.piso}</td><td style="text-align:left">${L.uso}</td><td>${f.uni}</td><td>${L.uso === "Parqueadero" ? "—" : fN(f.pob)}</td><td>${L.uso === "Parqueadero" ? "—" : fN(f.pres)}</td><td>${f.vul >= 0.5 ? fN(f.vul) : "—"}</td></tr>`; }).join("")}
+  </tbody></table>
+  <div class="nota">Presencia estimada por hora: residentes (con niños en el colegio entre 8 a. m. y 1 p. m.), empleados de oficinas y comercio, y visitantes según aforo. Todos los valores son simulados.</div>`;
+}
+
+function panelPob() {
+  const T = total(H);
+  const res = { tot:0, hog:0, discap:0, movred:0, gest:0, masc:0 }, grp = Object.fromEntries(GK.map((g) => [g, 0])), tipos = {};
+  for (const a of E.filter((a) => a.tipo === "Apartamento")) {
+    res.tot += a.pob_total; if (a.pob_total) res.hog++; res.discap += a.p_discap; res.movred += a.p_movred; res.gest += a.gestantes; res.masc += a.mascotas;
+    for (const g of GK) grp[g] += a[g];
+    const t = tipos[a.hogar_tipo] ??= { n:0, p:0 }; t.n++; t.p += a.pob_total;
+  }
+  const trab = E.filter((a) => a.tipo === "Oficina" || a.tipo === "Local comercial").reduce((s, a) => s + a.p_adultos + a.p_mayores, 0);
+  const max = Math.max(...GK.map((g) => grp[g]));
+  const dep = (grp.p_bebes + grp.p_ninos + grp.p_mayores) / Math.max(1, grp.p_adoles + grp.p_adultos);
+  const pp = porPiso(H);
+  return `<div class="kpi"><div><b>${fN(res.tot)}</b><span>Residentes</span></div><div><b>${res.hog}</b><span>Hogares</span></div><div><b>${fN(res.tot / Math.max(1, res.hog), 1)}</b><span>Personas por hogar</span></div>
+    <div><b>${fN(trab)}</b><span>Trabajadores (oficinas y comercio)</span></div><div><b>${fN(dep * 100)}%</b><span>Índice de dependencia</span></div><div><b>${fN(pct(grp.p_mayores, res.tot), 1)}%</b><span>Adultos mayores</span></div></div>
+  <div class="t">Residentes por grupo de edad <span>total · presentes ${hh(H)}</span></div>
+  ${GRUPOS.map(([g, n]) => { const pr = E.filter((a) => a.tipo === "Apartamento").reduce((s, a) => s + a[g] * fRes(g, H), 0);
+    return `<div class="fila"><i class="sw" style="background:${COL_GRP[g]}"></i><span>${n}</span><span class="num">${grp[g]} · ${fN(pr)} ahora</span>
+    <div class="bar"><i style="width:${pct(grp[g], max)}%;background:${COL_GRP[g]};opacity:.35"></i><i style="width:${pct(pr, max)}%;background:${COL_GRP[g]}"></i></div></div>`; }).join("")}
+  <div class="kpi"><div><b>${res.discap}</b><span>Con discapacidad</span></div><div><b>${res.movred}</b><span>Movilidad reducida</span></div><div><b>${res.gest}</b><span>Gestantes</span></div></div>
+  <div class="row num">Mascotas registradas: <b style="color:var(--tx)">${res.masc}</b></div>
+  <div class="t">Tipos de hogar</div>
+  <table><thead><tr><th>Tipo</th><th>Hogares</th><th>Personas</th></tr></thead><tbody>
+  ${Object.entries(tipos).sort((a, b) => b[1].n - a[1].n).map(([t, v]) => `<tr><td>${esc(t)}</td><td>${v.n}</td><td>${v.p}</td></tr>`).join("")}
+  </tbody></table>
+  <div class="t">Población presente por piso <span>${hh(H)}</span></div>
+  <table><thead><tr><th>Piso</th><th>Ahora</th><th>Bebés</th><th>Mayores</th><th>Mov. red.</th></tr></thead><tbody id="tpisos">
+  ${NIV.slice().reverse().filter((L) => L.uso !== "Parqueadero").map((L) => { const f = pp[L.piso]; return `<tr data-p="${L.piso}"><td>P${L.piso}</td><td>${fN(f.pres)}</td><td>${fN(f.bebes, 1)}</td><td>${fN(f.mayores, 1)}</td><td>${fN(f.movred, 1)}</td></tr>`; }).join("")}
+  </tbody></table>
+  <div class="nota">Estructura demográfica simulada con proporciones aproximadas a una ciudad colombiana (no son cifras del DANE). Los niños y adolescentes se asumen en el colegio en horario escolar.</div>`;
+}
+
+function panelSis() {
+  const ev = evacuacion(H), T = total(H), pp = ev.pp;
+  const enRiesgo = NIV.filter((L) => dano(L.piso) >= 3).reduce((s, L) => s + pp[L.piso].pres, 0);
+  const asist = T.movred + T.p_bebes;
+  const min = (s) => fN(s / 60, 1) + " min";
+  const desb = Math.abs(ev.e1.n - ev.e2.n) / Math.max(1, ev.e1.n + ev.e2.n);
+  const prio = NIV.map((L) => ({ L, f: pp[L.piso], d: dano(L.piso) })).filter((x) => x.f.pres > 0.5)
+    .map((x) => ({ ...x, s: (x.f.vul + x.f.movred * 2) * (1 + x.L.piso / 10) * (1 + x.d / 2) })).sort((a, b) => b.s - a.s).slice(0, 8);
+  const rec = [];
+  rec.push(["bad", "No usar ascensores durante ni después del sismo. El ascensor A3 queda reservado para bomberos y camillas, previa inspección."]);
+  if (desb > 0.25) rec.push(["", `Carga desigual en escaleras: E1 ${fN(ev.e1.n)} y E2 ${fN(ev.e2.n)} personas. Los brigadistas deben redistribuir hacia la escalera menos cargada.`]);
+  if (H >= 22 || H < 6) rec.push(["", "Evento nocturno: el tiempo de reacción aumenta (≈3 min). Se necesitan alarma sonora y luminosa, iluminación de emergencia en escaleras y verificación puerta a puerta."]);
+  if (H >= 8 && H < 17) rec.push(["", "Horario laboral: oficinas y comercio llenos y niños fuera del edificio. Priorizar a los adultos mayores que están solos en sus apartamentos."]);
+  if (NIV.some((L) => L.piso >= 3 && L.piso <= 6 && dano(L.piso) >= 2)) rec.push(["bad", "Pisos P3–P6 (parqueaderos y transición podio–torre) con daño probable. Requieren inspección estructural antes de cualquier reingreso; es una zona típica de piso blando."]);
+  rec.push(["", `Personas que requieren asistencia para evacuar: ${fN(asist)} (movilidad reducida y bebés). Brigadistas sugeridos: ${Math.max(4, Math.ceil(asist / 2))}.`]);
+  rec.push(["", "No reunirse en la franja de aislamiento (≈22 m alrededor de la torre) por caída de vidrios y fachada. Usar el corredor peatonal norte hacia la vía oriental."]);
+  rec.push([T.tot <= 6200 ? "ok" : "bad", `Punto de encuentro PE-1 (cancha, ≈6.200 m²): capacidad suficiente para ${fN(T.tot)} personas a 1 m²/persona.`]);
+  rec.push(["", "Tras el evento: evaluación rápida postsismo (EDE: verde, amarillo o rojo) antes del reingreso; cortar gas y energía por piso; verificar ascensores y tanques."]);
+  return `<div class="row"><span class="num">Intensidad (escenario)</span>
+    <select id="selInt">${Object.keys(INT).map((k) => `<option ${k === inten ? "selected" : ""}>${k}</option>`).join("")}</select>
+    <button class="b ${color === "dano" ? "on" : ""}" id="btnDano">Ver daño por piso</button><button class="b ${capas.rutas ? "on" : ""}" id="btnRut">Rutas</button></div>
+  ${color === "dano" ? ley(DANO.map(([n, c]) => [n, c])) : ""}
+  <div class="kpi"><div><b>${fN(T.tot)}</b><span>Personas en el edificio (${hh(H)})</span></div><div><b class="${enRiesgo > 0 ? "tarde" : ""}" style="color:${enRiesgo > 0 ? "var(--bad)" : "inherit"}">${fN(enRiesgo)}</b><span>En pisos con daño severo</span></div><div><b>${fN(asist)}</b><span>Requieren asistencia</span></div></div>
+  <div class="t">Evacuación estimada <span>sin ascensores</span></div>
+  <table><thead><tr><th>Salida</th><th>Personas</th><th>Desde piso</th><th>Tiempo</th></tr></thead><tbody>
+  <tr><td>Escalera E1 → S1 Oeste</td><td>${fN(ev.e1.n)}</td><td>P${ev.e1.top || "—"}</td><td>${min(ev.e1.t)}</td></tr>
+  <tr><td>Escalera E2 → S2 Este</td><td>${fN(ev.e2.n)}</td><td>P${ev.e2.top || "—"}</td><td>${min(ev.e2.t)}</td></tr>
+  <tr><td>Piso 1 → S1, S2, S3</td><td>${fN(ev.s)}</td><td>P1</td><td>${min((H >= 22 || H < 6 ? 180 : 90) + 60)}</td></tr>
+  </tbody></table>
+  <div class="kpi"><div><b>${min(ev.tEdif)}</b><span>Edificio desalojado</span></div><div><b>${min(ev.tPE)}</b><span>Llegada a PE-1 (≈340 m)</span></div><div><b>${fN(T.tot / 6200 * 100, 1)}%</b><span>Uso del punto de encuentro</span></div></div>
+  <div class="t">Prioridad de búsqueda y rescate</div>
+  <table><thead><tr><th>Piso</th><th>Ahora</th><th>Prior.</th><th>Mov. red.</th><th>Daño</th></tr></thead><tbody id="tpisos">
+  ${prio.map((x) => `<tr data-p="${x.L.piso}"><td>P${x.L.piso} · ${x.L.uso}</td><td>${fN(x.f.pres)}</td><td>${fN(x.f.vul)}</td><td>${fN(x.f.movred, 1)}</td><td><i class="sw" style="background:${DANO[x.d][1]}"></i></td></tr>`).join("")}
+  </tbody></table>
+  <div class="t">Recomendaciones</div>
+  ${rec.map(([c, t]) => `<div class="alerta ${c}">${esc(t)}</div>`).join("")}
+  <div class="nota">Modelo simplificado: flujo de 1 persona/s por escalera de 1,2 m, 16 s por piso de descenso, tiempo de reacción de 90 s (180 s de noche) y +15 % si más del 10 % de las personas son prioritarias. El daño por piso es ilustrativo y no reemplaza un análisis estructural.</div>`;
+}
+
+function panelEdi() {
+  const ck = (k, n) => `<label class="capa"><input type="checkbox" data-k="${k}" ${capas[k] ? "checked" : ""}><span>${n}</span></label>`;
+  return `<div class="t" style="margin-top:0">Capas</div>
+  ${ck("esp", "Espacios (apartamentos, oficinas, locales, cupos, núcleo)")}${ck("losas", "Losas y cubierta")}${ck("rutas", "Rutas de evacuación (3D)")}${ck("puntos", "Puntos: salidas, extintores, gabinetes, hidrantes")}${ck("zonas", "Zonas: aislamiento, punto de encuentro, maniobra")}${ck("etiq", "Etiquetas por piso")}${ck("ctx", "Edificios 3D del entorno")}
+  <div class="t">Ver planta de un piso</div>
+  <div class="row"><select id="selPiso"><option value="0">Todo el edificio</option>${NIV.map((L) => `<option value="${L.piso}" ${pisoSolo === L.piso ? "selected" : ""}>P${L.piso} · ${L.uso}</option>`).join("")}</select>
+  <button class="b" id="btnPlanta">Vista de planta</button></div>
+  <div class="t">Corte vertical</div>
+  <div class="ctl"><span>Ver hasta piso</span><input type="range" id="cHasta" min="1" max="23" value="${hasta}"><b id="vHasta">${hasta}</b></div>
+  <div class="t">Vistas</div>
+  <div class="row"><button class="b" data-v="gen">General</button><button class="b" data-v="pe">Ruta al punto de encuentro</button><button class="b" data-v="fach">Fachada</button></div>
+  <div class="t">Composición del edificio</div>
+  <table><tbody>
+  <tr><td>P1–P2 Comercio</td><td>20 locales · pasillos · lobby</td></tr>
+  <tr><td>P3–P5 Parqueaderos</td><td>216 cupos (6 PMR, 12 motos)</td></tr>
+  <tr><td>P6–P9 Oficinas</td><td>32 oficinas</td></tr>
+  <tr><td>P10–P23 Vivienda</td><td>140 apartamentos (10 por piso)</td></tr>
+  <tr><td>Núcleo</td><td>2 escaleras presurizadas · 3 ascensores</td></tr>
+  <tr><td>Altura</td><td>${fN(ALTO, 1)} m</td></tr>
+  </tbody></table>
+  <div class="t">Descargar datos (GeoJSON)</div>
+  <div class="row"><button class="b" data-dl="espacios">Espacios</button><button class="b" data-dl="rutas">Rutas</button><button class="b" data-dl="puntos">Puntos</button><button class="b" data-dl="zonas">Zonas</button></div>
+  <div class="nota">Las mismas capas están en shapefile para publicarlas en ArcGIS Enterprise.</div>`;
+}
+
+// ---------- Ficha (panel derecho) ----------
+function fichaEdificio() {
+  const T = total(H), ev = evacuacion(H);
+  return `<h3>Mirador del Sur</h3><div class="sub">Edificio de uso mixto · ${fN(ALTO, 1)} m · 23 pisos · Cali (ubicación demostrativa)</div>
+  <div class="kv"><span>Personas presentes (${hh(H)})</span><b>${fN(T.tot)}</b></div>
+  ${GRUPOS.map(([g, n]) => `<div class="kv"><span>${n}</span><b>${fN(T[g])}</b></div>`).join("")}
+  <div class="kv"><span>Con discapacidad</span><b>${fN(T.discap, 1)}</b></div><div class="kv"><span>Movilidad reducida</span><b>${fN(T.movred, 1)}</b></div>
+  <div class="kv"><span>Evacuación estimada</span><b>${fN(ev.tEdif / 60, 1)} min</b></div>
+  <div class="nota">Haga clic en un apartamento, oficina, local, cupo o escalera para ver su ficha.</div>`;
+}
+function ficha(a) {
+  if (!a) return fichaEdificio();
+  const o = presentes(a, H);
+  let h = `<h3>${esc(a.nombre || a.tipo)}</h3><div class="sub">${esc(a.tipo)} · Piso ${a.piso} · ${fN(a.area_m2, 1)} m² · ${esc(a.cod)}</div>`;
+  const kv = (k, v) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
+  if (a.tipo === "Apartamento") {
+    const cupo = E.find((c) => c.asignado === "Apto " + a.unidad);
+    h += kv("Tipo de hogar", esc(a.hogar_tipo)) + kv("Alcobas / baños", `${a.alcobas} / ${a.banos}`) + kv("Estrato", a.estrato);
+    h += `<div class="t">Integrantes <span>total · ahora</span></div>` + GRUPOS.filter(([g]) => a[g]).map(([g, n]) => kv(`<i class="sw" style="background:${COL_GRP[g]}"></i> ${n}`, `${a[g]} · ${fN(o[g], 1)}`)).join("");
+    if (!a.pob_total) h += `<div class="alerta">Apartamento desocupado.</div>`;
+    h += kv("Con discapacidad", a.p_discap) + kv("Movilidad reducida", a.p_movred) + kv("Gestantes", a.gestantes) + kv("Mascotas", a.mascotas);
+    h += `<div class="t">Evacuación</div>` + kv("Escalera asignada", a.esc_asig) + kv("Distancia a la escalera", fN(a.dist_esc, 1) + " m") + kv("Parqueadero", cupo ? esc(cupo.unidad + " · " + cupo.tipo) : "—");
+    if (a.p_movred || a.p_bebes || a.p_mayores) h += `<div class="alerta">Hogar prioritario en la evacuación: asignar un brigadista del piso.</div>`;
+  } else if (a.tipo === "Oficina" || a.tipo === "Local comercial") {
+    h += kv("Empleados", a.p_adultos + a.p_mayores) + kv("Aforo / visitantes máx.", a.aforo) + kv("Presentes ahora", fN(o.tot, 1)) + kv("Escalera / salida", a.esc_asig === "S" ? "Salida directa P1" : a.esc_asig);
+  } else if (a.tipo.startsWith("Cupo")) {
+    h += kv("Tipo", esc(a.tipo)) + kv("Vehículos", a.vehiculos) + kv("Asignado a", esc(a.asignado));
+  } else if (a.tipo === "Escalera") {
+    const ev = evacuacion(H), k = a.unidad === "E1" ? "e1" : "e2";
+    h += kv("Ancho útil", "1,2 m") + kv("Personas que la usarían ahora", fN(ev[k].n)) + kv("Tiempo estimado", fN(ev[k].t / 60, 1) + " min") + kv("Descarga", a.unidad === "E1" ? "S1 Oeste" : "S2 Este");
+  } else if (a.tipo === "Ascensor") {
+    h += `<div class="alerta bad">Fuera de servicio para evacuación en caso de sismo.</div>`;
+  }
+  const f = porPiso(H)[a.piso];
+  if (f) h += `<div class="t">Piso ${a.piso}</div>` + kv("Uso", f.uso) + kv("Personas ahora", fN(f.pres)) + kv("Prioritarias", fN(f.vul, 1)) + `<button class="b" id="btnVerPiso" data-p="${a.piso}" style="width:100%;margin-top:6px">Ver planta del piso ${a.piso}</button>`;
+  return h;
+}
+function fichaPiso(p) {
+  const L = NIV.find((x) => x.piso === p), f = porPiso(H)[p];
+  const kv = (k, v) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
+  let h = `<h3>Piso ${p} · ${L.uso}</h3><div class="sub">Cota ${fN(L.z, 1)} m · altura de entrepiso ${fN(L.h, 1)} m</div>` + kv("Unidades", f.uni);
+  if (L.uso !== "Parqueadero") h += kv("Población registrada", fN(f.pob)) + kv(`Presentes (${hh(H)})`, fN(f.pres)) + kv("Bebés presentes", fN(f.bebes, 1)) + kv("Mayores presentes", fN(f.mayores, 1)) + kv("Movilidad reducida", fN(f.movred, 1)) + kv("Hacia E1 / E2", `${fN(f.e1)} / ${fN(f.e2)}`);
+  else { const c = E.filter((a) => a.piso === p && a.tipo.startsWith("Cupo")); h += ["Cupo carro", "Cupo PMR", "Cupo motos"].map((t) => kv(t, c.filter((a) => a.tipo === t).length)).join("") + kv("Asignados a vivienda", c.filter((a) => a.asignado.startsWith("Apto")).length) + kv("Visitantes", c.filter((a) => a.asignado === "Visitantes").length); }
+  h += kv("Daño estimado (escenario " + inten + ")", DANO[dano(p)][0]);
+  return h + `<button class="b" id="btnVerPiso" data-p="${p}" style="width:100%;margin-top:8px">Ver planta del piso ${p}</button>`;
+}
+
+// ---------- Render general ----------
+function render() {
+  const T = total(H);
+  $("hora").textContent = hh(H); $("h").value = H; $("hDesc").textContent = hdesc(H);
+  $("chipPres").textContent = `${fN(T.tot)} personas en el edificio · ${hh(H)}`;
+  $("chipTot").textContent = pisoSolo ? `Planta P${pisoSolo}` : "Edificio completo";
+  $("cuerpo").innerHTML = modo === "oc" ? panelOc() : modo === "pob" ? panelPob() : modo === "sis" ? panelSis() : panelEdi();
+  $("ficha").innerHTML = sel?.tipo === "_piso" ? fichaPiso(sel.piso) : ficha(sel);
+  pintarEdificio();
+}
+
+let lvEsp = null;
+async function resaltar(g) { if (hl) { hl.remove(); hl = null; } if (g && lvEsp) hl = lvEsp.highlight(g); }
+async function camara(v) {
+  const c = ORIGEN, Z = Z0;
+  let cam;
+  if (v === "planta" && pisoSolo) { const L = NIV.find((x) => x.piso === pisoSolo); cam = { pos: [c[0], c[1] - 0.00012, Z + L.z + 70], h: 0, t: 8 }; }
+  else if (v === "pe") cam = { pos: [c[0] - 0.0021, c[1] - 0.0014, Z + 330], h: 30, t: 55 };
+  else if (v === "fach") cam = { pos: [c[0], c[1] - 0.0011, Z + 36], h: 0, t: 85 };
+  else cam = { pos: [c[0] - 0.0011, c[1] - 0.0012, Z + 125], h: 40, t: 62 };
+  const camera = new Camera({ position: new Point({ longitude: cam.pos[0], latitude: cam.pos[1], z: cam.pos[2], spatialReference: { wkid: 4326 } }), heading: cam.h, tilt: cam.t });
+  try { await view.goTo(camera); } catch (e) { view.camera = camera; }
+}
+
+document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  modo = b.dataset.m;
+  if (modo === "sis" && color !== "dano") color = "dano";
+  else if (modo !== "sis" && color === "dano") color = "uso";
+  if (modo === "sis") capas.rutas = true;
+  render();
+}));
+$("cuerpo").addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.id === "selColor") { color = t.value; render(); }
+  if (t.id === "selInt") { inten = t.value; render(); }
+  if (t.id === "selPiso") { pisoSolo = +t.value; render(); if (pisoSolo) camara("planta"); }
+  if (t.dataset.k) { capas[t.dataset.k] = t.checked; lRut.visible = capas.rutas; pintarEdificio(); }
+});
+$("cuerpo").addEventListener("input", (e) => { if (e.target.id === "cHasta") { hasta = +e.target.value; pisoSolo = 0; $("vHasta").textContent = hasta; pintarEdificio(); } });
+$("cuerpo").addEventListener("click", (e) => {
+  const t = e.target.closest("button,tr[data-p]"); if (!t) return;
+  if (t.id === "btnDano") { color = color === "dano" ? "uso" : "dano"; render(); }
+  if (t.id === "btnRut") { capas.rutas = !capas.rutas; lRut.visible = capas.rutas; render(); }
+  if (t.id === "btnPlanta") { if (!pisoSolo) { pisoSolo = 10; render(); } camara("planta"); }
+  if (t.dataset.v) camara(t.dataset.v);
+  if (t.dataset.dl) {
+    const src = G[t.dataset.dl];
+    const feats = src.map((f) => ({ type: "Feature", properties: f.attributes,
+      geometry: f.rings ? { type: "Polygon", coordinates: f.rings.map((r) => [...r].reverse().map(([x, y]) => aLonLat(x, y))) }
+        : f.paths ? { type: "MultiLineString", coordinates: f.paths.map((p) => p.map(([x, y, z]) => [...aLonLat(x, y), z])) }
+        : { type: "Point", coordinates: [...aLonLat(f.x, f.y), f.z] } }));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ type: "FeatureCollection", features: feats })], { type: "application/geo+json" }));
+    a.download = `mirador_sur_${t.dataset.dl}.geojson`; a.click();
+  }
+  if (t.dataset.p && t.tagName === "TR") { sel = { tipo: "_piso", piso: +t.dataset.p }; $("ficha").innerHTML = fichaPiso(sel.piso); document.querySelectorAll("#tpisos tr").forEach((r) => r.classList.toggle("sel", r === t)); }
+});
+$("cuerpo").addEventListener("dblclick", (e) => { const t = e.target.closest("tr[data-p]"); if (t) { pisoSolo = +t.dataset.p; render(); camara("planta"); } });
+$("ficha").addEventListener("click", (e) => { const t = e.target.closest("#btnVerPiso"); if (t) { pisoSolo = +t.dataset.p; render(); camara("planta"); } });
+$("h").addEventListener("input", () => { H = +$("h").value; render(); });
+document.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => { H = +b.dataset.q; render(); }));
+let timer = null;
+$("play").onclick = () => {
+  if (timer) { clearInterval(timer); timer = null; $("play").textContent = "▶ 24 h"; return; }
+  $("play").textContent = "❚❚ Pausa";
+  timer = setInterval(() => { H = (H + 1) % 24; render(); }, 700);
+};
+view.on("click", async (ev) => {
+  const r = await view.hitTest(ev, { include: [lEsp] });
+  const g = r.results.find((x) => x.graphic?.attributes?.cod)?.graphic;
+  if (!g) { sel = null; resaltar(null); $("ficha").innerHTML = fichaEdificio(); return; }
+  sel = g.attributes; resaltar(g); $("ficha").innerHTML = ficha(sel);
+});
+
+let Z0 = 960;
+(async () => {
+  try {
+    await view.when();
+    try { Z0 = (await map.ground.queryElevation(new Point({ longitude: ORIGEN[0], latitude: ORIGEN[1] }))).geometry.z; } catch (e) {}
+    if (ctx) ctx.filter = new SceneFilter({ geometries: [new Polygon({ spatialReference: { wkid: 4326 }, rings: [[[-60, -40], [-60, 40], [65, 40], [65, -40], [-60, -40]].map(([x, y]) => aLonLat(x, y))] })], spatialRelationship: "disjoint" });
+    render();
+    lvEsp = await view.whenLayerView(lEsp);
+    await camara("gen");
+    $("carga").remove();
+  } catch (e) { console.error(e); $("carga").textContent = "No se pudo cargar la escena: " + (e.message || e); }
+})();
+}
+</script>
+</body>
+</html>
