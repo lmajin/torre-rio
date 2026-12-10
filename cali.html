@@ -90,6 +90,7 @@ input[type=range]{accent-color:var(--ac)}
     <button data-m="pob">Población</button>
     <button data-m="sis">Sismo</button>
     <button data-m="edi">Edificio</button>
+    <button data-m="bus" title="Buscar en qué pisos y apartamentos está cada tipo de población">Buscar</button>
   </div>
   <div class="cuerpo" id="cuerpo"></div>
 </section>
@@ -533,6 +534,11 @@ function colorDe(a, pres) {
   if (t === "Cuarto de máquinas") return ["#6e6e6e", 0.9];
   if (u === "Circulación") return t === "Rampa vehicular" || t === "Vía vehicular" ? ["#5a5a5a", 0.8] : ["#e4e4e4", 0.28];
   if (color === "dano") { const d = dano(a.piso); return [DANO[d][1], 0.85]; }
+  if (color === "bus") {
+    if (!["Apartamento", "Oficina", "Local comercial"].includes(t)) return ["#cfcfcf", 0.15];
+    const v = busVal(a);
+    return v > 0 && (a.tipo === "Apartamento" || busOfi) ? [BUS_T[busG][1], v > 1 ? 1 : 0.85] : ["#cfcfcf", 0.12];
+  }
   if (color === "pres" || color === "vul") {
     if (!["Apartamento", "Oficina", "Local comercial"].includes(t)) return ["#cfcfcf", 0.18];
     const v = color === "pres" ? pres.tot / Math.max(1, a.area_m2) : pres.vul;
@@ -747,12 +753,50 @@ function fichaPiso(p) {
 }
 
 // ---------- Render general ----------
+// ---------- Buscar población ----------
+const BUS_T = { p_bebes:["Bebés (0-2 años)","#f789d8"], p_ninos:["Niños (3-11)","#ffde3e"], p_adoles:["Adolescentes (12-17)","#c3d66a"], p_adultos:["Adultos (18-59)","#149ece"], p_mayores:["Adultos mayores (60+)","#9e559c"],
+  p_discap:["Personas con discapacidad","#d83020"], p_movred:["Movilidad reducida","#e8711a"], gestantes:["Gestantes","#b67ab4"], _prio:["Cualquier población prioritaria","#c0281b"], mascotas:["Mascotas","#8c6d4f"] };
+let busG = "p_mayores", busOfi = false;
+const busVal = (a) => busG === "_prio" ? a.p_bebes + a.p_mayores + a.p_discap + a.p_movred + a.gestantes : (a[busG] || 0);
+function busLista() {
+  const L = E.filter((a) => (a.tipo === "Apartamento" || (busOfi && (a.tipo === "Oficina" || a.tipo === "Local comercial"))) && busVal(a) > 0);
+  const pisos = {};
+  for (const a of L) (pisos[a.piso] ??= []).push(a);
+  for (const p in pisos) pisos[p].sort((x, y) => busVal(y) - busVal(x) || String(x.unidad).localeCompare(String(y.unidad)));
+  return { L, pisos, tot: L.reduce((s, a) => s + busVal(a), 0) };
+}
+function panelBus() {
+  const { L, pisos, tot } = busLista(), [nom, col] = BUS_T[busG], gk = GK.includes(busG);
+  const nP = Object.keys(pisos).length;
+  const ahora = gk ? L.reduce((s, a) => s + presentes(a, H)[busG], 0) : null;
+  const ks = Object.keys(pisos).map(Number).sort((a, b) => b - a);
+  return `<div class="t" style="margin-top:2px">Tipo de población</div>
+  <select id="selBus" style="width:100%">${Object.entries(BUS_T).map(([k, [n]]) => `<option value="${k}" ${k === busG ? "selected" : ""}>${n}</option>`).join("")}</select>
+  <label class="capa" style="border:0"><input type="checkbox" id="chkOfi" ${busOfi ? "checked" : ""}> Incluir oficinas y locales (trabajadores)</label>
+  <div class="kpi"><div><b style="color:${col}">${fN(tot)}</b><span>${busG === "mascotas" ? "Mascotas" : "Personas"} registradas</span></div><div><b>${L.length}</b><span>${busOfi ? "Unidades" : "Apartamentos"}</span></div><div><b>${nP}</b><span>Pisos</span></div></div>
+  ${gk ? `<div class="row num">Presentes ahora (${hh(H)}): <b style="color:var(--tx)">${fN(ahora, 1)}</b></div>` : ""}
+  <div class="row" style="margin:8px 0"><button class="b" id="btnBusTodo">Ver todo el edificio</button><button class="b" id="btnBusCsv">Descargar lista (CSV)</button></div>
+  ${nP ? `<div class="ley"><span><i class="sw" style="background:${col}"></i>Con ${esc(nom.toLowerCase())}</span><span><i class="sw" style="background:#cfcfcf"></i>Sin coincidencia</span></div>` : '<div class="alerta">No hay registros para este tipo de población.</div>'}
+  <table><thead><tr><th>Piso / unidad</th><th>Cant.</th><th>Hogar</th><th>Esc.</th></tr></thead><tbody id="tbus">
+  ${ks.map((p) => { const A = pisos[p], s = A.reduce((t, a) => t + busVal(a), 0);
+    return `<tr data-p="${p}" class="${pisoSolo === p ? "sel" : ""}" title="Clic: ficha del piso · doble clic: ver planta" style="background:var(--f2)"><td><b>Piso ${p}</b> <span class="num">· ${A.length} ${A.length === 1 ? "unidad" : "unidades"}</span></td><td><b>${s}</b></td><td colspan="2" style="text-align:right"><button class="b" data-vp="${p}" style="padding:2px 7px;font-size:11px">Ver planta</button></td></tr>` +
+      A.map((a) => `<tr data-a="${esc(a.cod)}" class="${sel?.cod === a.cod ? "sel" : ""}" style="cursor:pointer" title="Ir a ${esc(a.nombre || a.unidad)}"><td style="padding-left:16px">${a.tipo === "Apartamento" ? "Apto " : ""}${esc(a.unidad)}</td><td>${busVal(a)}</td><td>${esc(a.hogar_tipo || a.tipo)}</td><td>${esc(a.esc_asig || "—")}</td></tr>`).join(""); }).join("")}
+  </tbody></table>
+  <div class="nota">Clic en una unidad para ubicarla en el edificio y ver su ficha. Datos simulados de demostración.</div>`;
+}
+function busIr(cod) {
+  const g = GE.find((x) => x.attributes.cod === cod); if (!g) return;
+  sel = g.attributes; pisoSolo = sel.piso; render(); resaltar(g); camara("planta");
+}
+
 function render() {
   const T = total(H);
   $("hora").textContent = hh(H); $("h").value = H; $("hDesc").textContent = hdesc(H);
   $("chipPres").textContent = `${fN(T.tot)} personas en el edificio · ${hh(H)}`;
   $("chipTot").textContent = pisoSolo ? `Planta P${pisoSolo}` : "Edificio completo";
-  $("cuerpo").innerHTML = modo === "oc" ? panelOc() : modo === "pob" ? panelPob() : modo === "sis" ? panelSis() : panelEdi();
+  const sc = $("cuerpo").scrollTop;
+  $("cuerpo").innerHTML = modo === "oc" ? panelOc() : modo === "pob" ? panelPob() : modo === "sis" ? panelSis() : modo === "bus" ? panelBus() : panelEdi();
+  $("cuerpo").scrollTop = sc;
   $("ficha").innerHTML = sel?.tipo === "_piso" ? fichaPiso(sel.piso) : ficha(sel);
   pintarEdificio();
 }
@@ -775,6 +819,8 @@ document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => {
   modo = b.dataset.m;
   if (modo === "sis" && color !== "dano") color = "dano";
   else if (modo !== "sis" && color === "dano") color = "uso";
+  if (modo === "bus") color = "bus"; else if (color === "bus") color = "uso";
+  $("cuerpo").scrollTop = 0;
   if (modo === "sis") capas.rutas = true;
   render();
 }));
@@ -782,6 +828,8 @@ $("cuerpo").addEventListener("change", (e) => {
   const t = e.target;
   if (t.id === "selColor") { color = t.value; render(); }
   if (t.id === "selInt") { inten = t.value; render(); }
+  if (t.id === "selBus") { busG = t.value; render(); }
+  if (t.id === "chkOfi") { busOfi = t.checked; render(); }
   if (t.id === "selPiso") { pisoSolo = +t.value; render(); if (pisoSolo) camara("planta"); }
   if (t.dataset.k) { capas[t.dataset.k] = t.checked; lRut.visible = capas.rutas; pintarEdificio(); }
 });
@@ -803,6 +851,18 @@ $("cuerpo").addEventListener("click", (e) => {
   }
   if (t.dataset.p && t.tagName === "TR") { sel = { tipo: "_piso", piso: +t.dataset.p }; $("ficha").innerHTML = fichaPiso(sel.piso); document.querySelectorAll("#tpisos tr").forEach((r) => r.classList.toggle("sel", r === t)); }
 });
+$("cuerpo").addEventListener("click", (e) => {
+  const a = e.target.closest("tr[data-a]"); if (a) { busIr(a.dataset.a); return; }
+  const vp = e.target.closest("[data-vp]"); if (vp) { e.stopPropagation(); pisoSolo = +vp.dataset.vp; render(); camara("planta"); return; }
+  if (e.target.id === "btnBusTodo") { pisoSolo = 0; sel = null; resaltar(null); render(); camara("gen"); }
+  if (e.target.id === "btnBusCsv") {
+    const { L } = busLista(), q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+    const filas = [["piso", "unidad", "tipo", BUS_T[busG][0], "hogar", "personas_unidad", "escalera", "dist_escalera_m"].map(q).join(",")]
+      .concat(L.sort((x, y) => y.piso - x.piso).map((a) => [a.piso, a.unidad, a.tipo, busVal(a), a.hogar_tipo, a.pob_total, a.esc_asig, a.dist_esc].map(q).join(",")));
+    const el = document.createElement("a"); el.href = URL.createObjectURL(new Blob(["\ufeff" + filas.join("\r\n")], { type: "text/csv" }));
+    el.download = "mirador_sur_" + busG.replace(/^_|^p_/, "") + "_por_piso.csv"; el.click();
+  }
+}, true);
 $("cuerpo").addEventListener("dblclick", (e) => { const t = e.target.closest("tr[data-p]"); if (t) { pisoSolo = +t.dataset.p; render(); camara("planta"); } });
 $("ficha").addEventListener("click", (e) => { const t = e.target.closest("#btnVerPiso"); if (t) { pisoSolo = +t.dataset.p; render(); camara("planta"); } });
 $("h").addEventListener("input", () => { H = +$("h").value; render(); });
