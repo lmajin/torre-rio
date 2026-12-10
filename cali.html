@@ -510,7 +510,7 @@ function pintarEdificio() {
   for (const g of GR) g.visible = capas.rutas && (pisoSolo ? g.attributes.piso === pisoSolo || g.attributes.tipo !== "Horizontal" : (g.attributes.piso <= hasta));
   for (const g of lPto.graphics.toArray()) {
     const a = g.attributes, general = !a.piso || a.piso === 1 || a.piso === 24 || a.tipo === "Salida";
-    g.visible = capas.puntos && (pisoSolo ? a.piso === pisoSolo || (general && a.tipo !== "Extintor") : (general || (capas.rutas && a.piso <= hasta)));
+    g.visible = capas.puntos && (pisoSolo ? a.piso === pisoSolo : (general || (capas.rutas && a.piso <= hasta)));
   }
   lZon.visible = capas.zonas; lRut.visible = capas.rutas;
   if (ctx) ctx.visible = capas.ctx;
@@ -714,7 +714,7 @@ async function resaltar(g) { if (hl) { hl.remove(); hl = null; } if (g && lvEsp)
 async function camara(v) {
   const c = ORIGEN, Z = Z0;
   let cam;
-  if (v === "planta" && pisoSolo) { const L = NIV.find((x) => x.piso === pisoSolo); cam = { pos: [c[0], c[1] - 0.00012, Z + L.z + 70], h: 0, t: 8 }; }
+  if (v === "planta" && pisoSolo) { const L = NIV.find((x) => x.piso === pisoSolo); cam = { pos: [c[0], c[1] - 0.0002, Z + L.z + 120], h: 0, t: 6 }; }
   else if (v === "pe") cam = { pos: [c[0] - 0.0021, c[1] - 0.0014, Z + 330], h: 30, t: 55 };
   else if (v === "fach") cam = { pos: [c[0], c[1] - 0.0011, Z + 36], h: 0, t: 85 };
   else cam = { pos: [c[0] - 0.0011, c[1] - 0.0012, Z + 125], h: 40, t: 62 };
