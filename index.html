@@ -348,7 +348,7 @@ const view = new SceneView({
   environment: { lighting: { type: "sun", directShadowsEnabled: true }, atmosphereEnabled: true },
   qualityProfile: "high",
   ui: { components: ["zoom", "navigation-toggle", "compass"] },
-  popup: { dockEnabled: true, dockOptions: { position: "bottom-right", breakpoint: false } }
+  popup: { dockEnabled: false }
 });
 
 // ---------- Simbología ----------
@@ -401,6 +401,7 @@ async function crearCapa() {
     await capa.load();
     const r = await capa.queryFeatures({ where:"1=1", outFields:["*"], returnGeometry:true, num: 5000 });
     rows = r.features.map((f) => ({ ...f.attributes, _oid: f.attributes[capa.objectIdField] }));
+    losasG = r.features.filter((f) => f.attributes.comp === "Losas").map((f) => ({ a: f.attributes, rings: f.geometry.rings, sr: f.geometry.spatialReference.wkid }));
     const ext = r.features.reduce((e, f) => e ? e.union(f.geometry.extent) : f.geometry.extent.clone(), null);
     ed = { inicio: Math.min(...rows.map((x) => x.ini_plan)), fin: Math.max(...rows.map((x) => x.fin_real)), centro: ext.center, ext, altura: Math.max(...rows.map((x) => x.base_z + x.altura)) };
     if (edif3d) edif3d.filter = new SceneFilter({ geometries:[Polygon.fromExtent(ext.clone().expand(1.4))], spatialRelationship:"disjoint" });
@@ -411,6 +412,7 @@ async function crearCapa() {
     capa = new FeatureLayer({ source: ed.features.map((f) => new Graphic({ geometry: new Polygon(f.geometry), attributes: f.attributes })),
       fields, objectIdField:"oid", geometryType:"polygon", spatialReference:{ wkid:4326 }, elevationInfo: elev, popupTemplate: popup, title:"Torre (generada)" });
     rows = ed.features.map((f) => ({ ...f.attributes, _oid: f.attributes.oid }));
+    losasG = ed.features.filter((f) => f.attributes.comp === "Losas").map((f) => ({ a: f.attributes, rings: f.geometry.rings, sr: 4326 }));
     const lp = new Polygon({ rings: ed.lote, spatialReference:{ wkid:4326 } });
     lote.removeAll();
     lote.add(new Graphic({ geometry: lp, symbol:{ type:"simple-fill", color:[120,92,60,0.55], outline:{ color:[245,158,11,0.9], width:1.5 } } }));
@@ -422,6 +424,7 @@ async function crearCapa() {
   capa.renderer = renderer();
   map.add(capa);
   lv = await view.whenLayerView(capa);
+  construirVolumenes(); lvVol = null;
   aplicarFiltro();
 }
 
@@ -429,6 +432,7 @@ function aplicarFiltro() {
   const lista = [...compsOn].map((c) => `'${c.replace(/'/g, "''")}'`).join(",") || "''";
   const where = `comp IN (${lista}) AND piso <= ${hastaPiso}`;
   if (lv) lv.filter = { where };
+  if (lVol.visible) pintarVol();
 }
 
 // ---------- Indicadores ----------
@@ -488,22 +492,88 @@ function panel5d(s) {
     .map(([c, n]) => `<div class="fila"><span class="sw" style="background:${c}"></span><span>${n}</span><span></span></div>`).join("")}`;
 }
 
+// ---------- Ocupación: volúmenes por piso, hora del día y ficha ----------
+const lVol = new GraphicsLayer({ elevationInfo: { mode: "relative-to-ground" }, title: "Volúmenes por piso", visible: false });
+const lEtq = new GraphicsLayer({ elevationInfo: { mode: "relative-to-ground" }, title: "Etiquetas", visible: false });
+map.addMany([lVol, lEtq]);
+let losasG = [], horaOc = 10, colorOc = "uso", lvVol = null, hlVol = null;
+const fOfi = [0,0,0,0,0,0,.03,.3,.85,.95,.95,.9,.55,.8,.95,.9,.85,.55,.2,.05,0,0,0,0];
+const fVisi = [0,0,0,0,0,0,0,.05,.15,.25,.35,.45,.65,.6,.4,.4,.45,.55,.65,.5,.3,.1,0,0];
+const fResi = (h) => (h >= 21 || h < 6 ? 0.93 : h < 8 ? 0.75 : h < 17 ? 0.38 : 0.7);
+function presPiso(a, h) {
+  if (a.uso === "Vivienda") return a.ocupantes * fResi(h);
+  if (a.uso === "Oficinas") return a.ocupantes * fOfi[h];
+  if (a.uso === "Comercio") return a.ocupantes * fVisi[h] * 1.2;
+  if (a.uso === "Amenidades") return a.ocupantes * (h >= 6 && h <= 22 ? (h >= 17 ? 0.5 : 0.2) : 0.02);
+  return 0;
+}
+const hh = (h) => String(h).padStart(2, "0") + ":00";
+function construirVolumenes() {
+  lVol.removeAll();
+  const L = losasG.slice().sort((x, y) => x.a.piso - y.a.piso);
+  L.forEach((o, i) => {
+    const sig = L[i + 1], alt = sig ? sig.a.base_z - o.a.base_z : (i ? o.a.base_z - L[i - 1].a.base_z : 3.4);
+    o.alt = alt;
+    lVol.add(new Graphic({ geometry: new Polygon({ hasZ: true, spatialReference: { wkid: o.sr }, rings: o.rings.map((r) => r.map(([x, y]) => [x, y, o.a.base_z + 0.15])) }), attributes: { piso: o.a.piso, uso: o.a.uso, alt } }));
+  });
+}
+function pintarVol() {
+  const porP = Object.fromEntries(losasG.map((o) => [o.a.piso, o]));
+  for (const g of lVol.graphics.toArray()) {
+    const o = porP[g.attributes.piso], pres = presPiso(o.a, horaOc), dens = pres / Math.max(1, o.a.area_m2);
+    let c = USO[o.a.uso] || "#888", al = 0.62;
+    if (colorOc === "pres") { const cortes = [0.005, 0.02, 0.05, 0.1, 0.2], pal = ["#1e293b", "#164e63", "#0e7490", "#06b6d4", "#facc15", "#f97316"]; let i = 0; while (i < 5 && dens >= cortes[i]) i++; c = pal[i]; al = i ? 0.8 : 0.35; }
+    const rgbc = [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16), al];
+    g.visible = o.a.piso <= hastaPiso;
+    g.symbol = { type: "polygon-3d", symbolLayers: [{ type: "extrude", size: Math.max(0.5, o.alt - 0.35), material: { color: rgbc }, edges: { type: "solid", color: [255, 255, 255, 0.45], size: 0.6 } }] };
+  }
+  lEtq.removeAll();
+  for (const o of losasG) {
+    if (o.a.piso > hastaPiso) continue;
+    const pres = presPiso(o.a, horaOc), ext = new Polygon({ spatialReference: { wkid: o.sr }, rings: o.rings }).extent;
+    const txt = o.a.uso === "Parqueadero" ? `P${o.a.piso} · Parqueadero · ${o.a.unidades} cupos` : `P${o.a.piso} · ${o.a.uso} · ${fmtN(pres)}/${fmtN(o.a.ocupantes)} pers.`;
+    lEtq.add(new Graphic({ geometry: new Point({ x: ext.xmax + 3, y: (ext.ymin + ext.ymax) / 2, z: o.a.base_z + o.alt / 2, spatialReference: { wkid: o.sr } }),
+      symbol: { type: "point-3d", symbolLayers: [{ type: "text", text: txt, size: 9, material: { color: "white" }, halo: { color: [0, 0, 0, 0.85], size: 1.2 }, horizontalAlignment: "left" }] } }));
+  }
+}
+function modoOcupacion() {
+  const oc = modo === "oc" && !enCfg();
+  if (capa) capa.visible = !oc;
+  lVol.visible = oc; lEtq.visible = oc;
+  $("der").style.display = oc ? "none" : "";
+  view.popupEnabled = !oc;
+  if (oc) pintarVol();
+}
+async function resaltarPiso(p) {
+  pisoSel = p;
+  if (hlVol) { hlVol.remove(); hlVol = null; }
+  if (!lvVol) lvVol = await view.whenLayerView(lVol);
+  const g = lVol.graphics.find((x) => x.attributes.piso === p);
+  if (g) hlVol = lvVol.highlight(g);
+}
+
 function panelOc() {
   const pisos = rows.filter((r) => r.comp === "Losas").sort((a, b) => b.piso - a.piso);
   const porUso = {};
-  for (const p of pisos) { const u = porUso[p.uso] ??= { pisos:0, uni:0, oc:0, list:0 }; u.pisos++; u.uni += p.unidades; u.oc += p.ocupantes; if (p.fin_real <= D) u.list++; }
-  const tot = pisos.reduce((a, p) => a + p.ocupantes, 0), list = pisos.filter((p) => p.fin_real <= D).length;
-  return `<div class="kpi"><div><b>${fmtN(tot)}</b><span>Ocupantes proyectados</span></div><div><b>${pisos.length}</b><span>Pisos</span></div><div><b>${list}</b><span>Losas fundidas</span></div></div>
+  for (const p of pisos) { const u = porUso[p.uso] ??= { pisos:0, uni:0, oc:0, pres:0 }; u.pisos++; u.uni += p.unidades; u.oc += p.ocupantes; u.pres += presPiso(p, horaOc); }
+  const tot = pisos.reduce((a, p) => a + p.ocupantes, 0), pres = pisos.reduce((a, p) => a + presPiso(p, horaOc), 0);
+  const f = pisoSel ? pisos.find((p) => p.piso === pisoSel) : null;
+  const ficha = f ? `<div class="alerta ok" style="margin-top:0"><b>Piso ${f.piso} · ${esc(f.uso)}</b><br>
+    ${fmtN(f.area_m2)} m² · ${f.unidades} ${UNI[f.uso] || ""}<br>Ocupantes proyectados: <b>${fmtN(f.ocupantes)}</b> · presentes a las ${hh(horaOc)}: <b>${fmtN(presPiso(f, horaOc))}</b><br>
+    Densidad: ${f.ocupantes ? fmtN(f.area_m2 / f.ocupantes) + " m²/persona" : "—"} · losa ${f.fin_real <= D ? "fundida" : "pendiente (" + fmtF(f.fin_real) + ")"}</div>` : `<div class="nota" style="margin-top:0">Haga clic en un piso de la torre o de la tabla para ver su ficha.</div>`;
+  return `${ficha}
+  <div class="ctl"><span>Hora del día</span><input type="range" id="hOc" min="0" max="23" value="${horaOc}"><b id="vHoc">${hh(horaOc)}</b></div>
+  <div class="row" style="display:flex;gap:6px;align-items:center"><span class="num">Colorear por</span><select id="selOc" class="b"><option value="uso" ${colorOc === "uso" ? "selected" : ""}>Uso</option><option value="pres" ${colorOc === "pres" ? "selected" : ""}>Personas presentes (densidad)</option></select></div>
+  <div class="kpi"><div><b>${fmtN(tot)}</b><span>Ocupantes proyectados</span></div><div><b>${fmtN(pres)}</b><span>Presentes a las ${hh(horaOc)}</span></div><div><b>${pisos.filter((p) => p.fin_real <= D).length}/${pisos.length}</b><span>Losas fundidas</span></div></div>
   <div class="t">Por uso</div>
-  <table><thead><tr><th>Uso</th><th>Pisos</th><th>Unidades</th><th>Ocupantes</th></tr></thead><tbody>
-  ${Object.entries(porUso).map(([u, v]) => `<tr><td><span class="sw" style="display:inline-block;background:${USO[u] || "#888"};margin-right:6px"></span>${esc(u)}</td><td>${v.pisos}</td><td>${fmtN(v.uni)} ${UNI[u] || ""}</td><td>${fmtN(v.oc)}</td></tr>`).join("")}
+  <table><thead><tr><th>Uso</th><th>Pisos</th><th>Unidades</th><th>Proy.</th><th>Ahora</th></tr></thead><tbody>
+  ${Object.entries(porUso).map(([u, v]) => `<tr><td><span class="sw" style="display:inline-block;background:${USO[u] || "#888"};margin-right:6px"></span>${esc(u)}</td><td>${v.pisos}</td><td>${fmtN(v.uni)} ${UNI[u] || ""}</td><td>${fmtN(v.oc)}</td><td>${fmtN(v.pres)}</td></tr>`).join("")}
   </tbody></table>
-  <div class="t">Pisos <span>clic para resaltar</span></div>
-  <table><thead><tr><th>Piso</th><th>Uso</th><th>Unid.</th><th>Ocup.</th><th>Losa</th></tr></thead><tbody id="tpisos">
-  ${pisos.map((p) => `<tr data-p="${p.piso}" class="${p.piso === pisoSel ? "sel" : ""}"><td>P${p.piso}</td><td style="text-align:left">${esc(p.uso)}</td><td>${p.unidades}</td><td>${p.ocupantes}</td>
-    <td style="color:${p.fin_real <= D ? COL.Instalado : "var(--mu)"}">${p.fin_real <= D ? "✓" : fmtF(p.fin_real).replace(/ de /g, " ")}</td></tr>`).join("")}
+  <div class="t">Pisos <span>clic para ver la ficha</span></div>
+  <table><thead><tr><th>Piso</th><th>Uso</th><th>Unid.</th><th>Proy.</th><th>Ahora</th></tr></thead><tbody id="tpisos">
+  ${pisos.map((p) => `<tr data-p="${p.piso}" class="${p.piso === pisoSel ? "sel" : ""}"><td>P${p.piso}</td><td style="text-align:left">${esc(p.uso)}</td><td>${p.unidades}</td><td>${p.ocupantes}</td><td>${fmtN(presPiso(p, horaOc))}</td></tr>`).join("")}
   </tbody></table>
-  <div class="nota">Unidades y ocupantes son valores ficticios de demostración (oficinas ≈ 1 persona por 9–12 m² útiles; vivienda ≈ 2,8–3,5 personas por apartamento).</div>`;
+  <div class="nota">Valores ficticios de demostración. La presencia por hora asume oficinas en horario laboral, vivienda llena de noche y comercio con picos al mediodía y en la tarde.</div>`;
 }
 
 function panelCfg() {
@@ -531,13 +601,14 @@ function pintar() {
   if (capa) capa.renderer = renderer();
   if (!enCfg()) $("cuerpo").innerHTML = modo === "4d" ? panel4d(s) : modo === "5d" ? panel5d(s) : modo === "oc" ? panelOc() : panelCfg();
   sensores();
+  modoOcupacion();
 }
 
 // ---------- Eventos ----------
 document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
   modo = b.dataset.m === "cfg" ? (modo === "cfg" ? "4d" : modo) : b.dataset.m;
-  if (b.dataset.m === "cfg") { $("cuerpo").innerHTML = panelCfg(); return; }
+  if (b.dataset.m === "cfg") { $("cuerpo").innerHTML = panelCfg(); modoOcupacion(); return; }
   pintar();
 });
 function enCfg() { return document.querySelector(".tabs button.on").dataset.m === "cfg"; }
@@ -546,12 +617,15 @@ const _x = () => document.querySelector(".tabs button.on").dataset.m === "cfg";
 $("cuerpo").addEventListener("change", (e) => {
   const t = e.target;
   if (t.dataset.c) { t.checked ? compsOn.add(t.dataset.c) : compsOn.delete(t.dataset.c); aplicarFiltro(); }
+  if (t.id === "selOc") { colorOc = t.value; pintarVol(); }
+  if (t.id === "hOc") pintar();
 });
 $("cuerpo").addEventListener("input", (e) => {
   const t = e.target;
   if (t.id === "cPisos") $("vPisos").textContent = t.value;
   if (t.id === "cPodio") $("vPodio").textContent = t.value;
   if (t.id === "cHasta") { $("vHasta").textContent = t.value; hastaPiso = +t.value; aplicarFiltro(); }
+  if (t.id === "hOc") { horaOc = +t.value; $("vHoc").textContent = hh(horaOc); pintarVol(); }
 });
 $("cuerpo").addEventListener("click", async (e) => {
   const t = e.target.closest("button,a,tr[data-p]");
@@ -566,12 +640,13 @@ $("cuerpo").addEventListener("click", async (e) => {
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `torre_rio_${nPisos}pisos.geojson`; a.click();
   }
   if (t.dataset.v) camara(t.dataset.v);
-  if (t.dataset.p) {
-    pisoSel = +t.dataset.p;
-    if (hl) hl.remove();
-    hl = lv?.highlight(rows.filter((r) => r.piso === pisoSel).map((r) => r._oid));
-    document.querySelectorAll("#tpisos tr").forEach((r) => r.classList.toggle("sel", +r.dataset.p === pisoSel));
-  }
+  if (t.dataset.p) { await resaltarPiso(+t.dataset.p); pintar(); }
+});
+view.on("click", async (ev) => {
+  if (modo !== "oc" || enCfg()) return;
+  const r = await view.hitTest(ev, { include: [lVol] });
+  const g = r.results.find((x) => x.graphic)?.graphic;
+  if (g) { await resaltarPiso(g.attributes.piso); pintar(); }
 });
 
 function camara(v, inst) {
