@@ -532,7 +532,7 @@ function pintarVol() {
     if (o.a.piso > hastaPiso) continue;
     const pres = presPiso(o.a, horaOc), ext = new Polygon({ spatialReference: { wkid: o.sr }, rings: o.rings }).extent;
     const txt = o.a.uso === "Parqueadero" ? `P${o.a.piso} · Parqueadero · ${o.a.unidades} cupos` : `P${o.a.piso} · ${o.a.uso} · ${fmtN(pres)}/${fmtN(o.a.ocupantes)} pers.`;
-    lEtq.add(new Graphic({ geometry: new Point({ x: ext.xmax + 3, y: (ext.ymin + ext.ymax) / 2, z: o.a.base_z + o.alt / 2, spatialReference: { wkid: o.sr } }),
+    lEtq.add(new Graphic({ geometry: new Point({ x: ext.xmax + (o.sr === 4326 ? 0.00003 : 3), y: (ext.ymin + ext.ymax) / 2, z: o.a.base_z + o.alt / 2, spatialReference: { wkid: o.sr } }),
       symbol: { type: "point-3d", symbolLayers: [{ type: "text", text: txt, size: 9, material: { color: "white" }, halo: { color: [0, 0, 0, 0.85], size: 1.2 }, horizontalAlignment: "left" }] } }));
   }
 }
