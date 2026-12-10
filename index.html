@@ -783,21 +783,24 @@ import Portal from "@arcgis/core/portal/Portal.js";
 const AGS = "https://services.arcgisonline.com/ArcGIS/rest/services/";
 const PORTAL = new URLSearchParams(location.search).get("portal") || "https://arcgis.esri.co/portal";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const VT = (id) => "https://www.arcgis.com/sharing/rest/content/items/" + id + "/resources/styles/root.json";
+const T5 = (u) => AGS + u + "/MapServer/tile/5/15/9";
 const BASES = [
   { id: "img", n: "Imágenes", b: ["World_Imagery"] },
   { id: "imgl", n: "Imágenes con etiquetas", b: ["World_Imagery"], r: ["Reference/World_Boundaries_and_Places"] },
   { id: "topo", n: "Topográfico", b: ["World_Topo_Map"] },
   { id: "calles", n: "Calles", b: ["World_Street_Map"] },
-  { id: "gris", n: "Gris claro", b: ["Canvas/World_Light_Gray_Base"], r: ["Canvas/World_Light_Gray_Reference"] },
-  { id: "osc", n: "Gris oscuro", b: ["Canvas/World_Dark_Gray_Base"], r: ["Canvas/World_Dark_Gray_Reference"] },
+  { id: "nav", n: "Navegación", v: ["63c47b7177f946b49902c24129b87252"], th: T5("World_Street_Map") },
+  { id: "gris", n: "Gris claro", v: ["291da5eab3a0412593b66d384379f89f"], vr: ["1768e8369a214dfab4e2167d5c5f2454"], th: T5("Canvas/World_Light_Gray_Base") },
+  { id: "osc", n: "Gris oscuro", v: ["5e9b3685f4c24d8781073dd928ebda50"], th: T5("Canvas/World_Dark_Gray_Base") },
   { id: "natgeo", n: "National Geographic", b: ["NatGeo_World_Map"] },
-  { id: "terr", n: "Relieve sombreado", b: ["World_Hillshade"] },
   { id: "osm", n: "OpenStreetMap", osm: true, th: "https://tile.openstreetmap.org/5/9/15.png" },
 ];
 const mk = (def) => def.osm ? new Basemap({ baseLayers: [new OpenStreetMapLayer()], title: def.n, id: def.id })
+  : def.v ? new Basemap({ title: def.n, id: def.id, baseLayers: def.v.map((i) => new VectorTileLayer({ url: VT(i) })), referenceLayers: (def.vr || []).map((i) => new VectorTileLayer({ url: VT(i) })) })
   : new Basemap({ title: def.n, id: def.id, baseLayers: def.b.map((u) => new TileLayer({ url: AGS + u + "/MapServer" })),
       referenceLayers: (def.r || []).map((u) => new TileLayer({ url: AGS + u + "/MapServer" })) });
-const thumb = (def) => def.th || (AGS + def.b[0] + "/MapServer/info/thumbnail");
+const thumb = (def) => def.th || T5(def.b[0]);
 
 let view, actual = "img", portalBases = [], extra = [];
 const pop = document.getElementById("pop");
@@ -892,7 +895,6 @@ function pintaCapas() {
       await lyr.load();
       if (lyr.type === "elevation") view.map.ground.layers.add(lyr); else view.map.add(lyr);
       extra.push(lyr);
-      lyr.when(() => { if (lyr.fullExtent) view.goTo(lyr.fullExtent).catch(() => {}); });
       pintaCapas();
       pop.querySelector("#lyMsg").textContent = "Agregada: " + (lyr.title || src);
     } catch (e) { msg.className = "msg err"; msg.textContent = "No se pudo agregar: " + (e.message || e); if (boton) boton.disabled = false; }
